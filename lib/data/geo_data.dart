@@ -104,7 +104,7 @@ const List<String> bhutanRegions = [
 ];
 
 const Map<String, List<String>> stateCitiesMap = {
-  // Himalayan neighbors
+  // Neighboring regions
   'Nepal': ['Kathmandu', 'Pokhara', 'Lalitpur', 'Bharatpur', 'Lukla', 'Namche Bazaar', 'Chitwan', 'Nagarkot', 'Bandipur'],
   'Bhutan': ['Thimphu', 'Paro', 'Punakha', 'Phuentsholing', 'Jakhar', 'Wangdue Phodrang', 'Haa'],
   'Tibet': ['Lhasa', 'Shigatse', 'Gyantse', 'Chamdo', 'Nyingchi', 'Tingri'],

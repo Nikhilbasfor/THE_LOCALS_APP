@@ -93,7 +93,7 @@ class GuidePublicProfileScreen extends StatelessWidget {
                                 : null,
                             child: guide.profilePicUrl.isEmpty
                                 ? Text(
-                                    guide.name.isNotEmpty ? guide.name[0].toUpperCase() : 'G',
+                                    guide.name.isNotEmpty ? guide.name[0].toUpperCase() : 'H',
                                     style: const TextStyle(fontSize: 28, color: Colors.white, fontWeight: FontWeight.bold),
                                   )
                                 : null,
@@ -190,7 +190,7 @@ class GuidePublicProfileScreen extends StatelessWidget {
                           Text(
                             guide.bio.isNotEmpty
                                 ? guide.bio
-                                : 'Passionate local guide dedicated to revealing hidden gems, ancient trails, and rich cultural traditions with maximum hospitality and safety.',
+                                : 'Passionate local host dedicated to revealing hidden gems, ancient trails, and rich cultural traditions with maximum hospitality and safety.',
                             style: const TextStyle(fontSize: 12, height: 1.5, color: AppColors.textMain),
                           ),
                           if (guide.languages.isNotEmpty) ...[
@@ -238,7 +238,7 @@ class GuidePublicProfileScreen extends StatelessWidget {
                                   }
                                 },
                                 icon: const Icon(Icons.phone, size: 16, color: AppColors.travellerForestDark),
-                                label: const Text('Contact Local Guide', style: TextStyle(color: AppColors.travellerForestDark, fontWeight: FontWeight.bold, fontSize: 12)),
+                                label: const Text('Contact Local Host', style: TextStyle(color: AppColors.travellerForestDark, fontWeight: FontWeight.bold, fontSize: 12)),
                                 style: OutlinedButton.styleFrom(
                                   side: const BorderSide(color: AppColors.travellerForestDark),
                                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),

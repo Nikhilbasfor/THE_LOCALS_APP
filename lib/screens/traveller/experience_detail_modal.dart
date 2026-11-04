@@ -276,7 +276,7 @@ class _ExperienceDetailModalState extends State<ExperienceDetailModal> {
                         style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textMain),
                       ),
                       const SizedBox(width: 6),
-                      const Text('· Verified Expedition', style: TextStyle(fontSize: 12, color: AppColors.textMuted)),
+                      const Text('· Verified Experience', style: TextStyle(fontSize: 12, color: AppColors.textMuted)),
                     ],
                   ),
                   const SizedBox(height: 16),
@@ -624,7 +624,7 @@ class _ExperienceDetailModalState extends State<ExperienceDetailModal> {
               backgroundImage: exp.guideImage.isNotEmpty ? CachedNetworkImageProvider(exp.guideImage) : null,
               child: exp.guideImage.isEmpty
                   ? Text(
-                      exp.guideName.isNotEmpty ? exp.guideName[0].toUpperCase() : 'G',
+                      exp.guideName.isNotEmpty ? exp.guideName[0].toUpperCase() : 'H',
                       style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16),
                     )
                   : null,
@@ -649,7 +649,7 @@ class _ExperienceDetailModalState extends State<ExperienceDetailModal> {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    'Verified Local Guide · ${exp.guideExperienceYears} Yrs Exp',
+                    'Verified Local Host · ${exp.guideExperienceYears} Yrs Exp',
                     style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
                   ),
                 ],

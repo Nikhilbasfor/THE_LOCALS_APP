@@ -121,7 +121,7 @@ class _TravellerDashboardTabState extends State<TravellerDashboardTab> {
                           Icon(Icons.verified, size: 12, color: AppColors.travellerSoftMint),
                           SizedBox(width: 4),
                           Text(
-                            'Expedition Hub',
+                            'Experience Hub',
                             style: TextStyle(
                               color: AppColors.travellerSoftMint,
                               fontSize: 10,
@@ -220,7 +220,7 @@ class _TravellerDashboardTabState extends State<TravellerDashboardTab> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const Text(
-                        'Upcoming Expedition',
+                        'Upcoming Experience',
                         style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.travellerForestDark),
                       ),
                       const SizedBox(height: 10),
@@ -298,7 +298,7 @@ class _TravellerDashboardTabState extends State<TravellerDashboardTab> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Handcrafted Local Expeditions',
+                'Handcrafted Local Experiences',
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: 18,
@@ -308,7 +308,7 @@ class _TravellerDashboardTabState extends State<TravellerDashboardTab> {
               ),
               SizedBox(height: 3),
               Text(
-                'Your personal hub for authentic guided expeditions',
+                'Your personal hub for authentic guided experiences',
                 style: TextStyle(
                   color: Colors.white70,
                   fontSize: 12,
@@ -445,7 +445,7 @@ class _TravellerDashboardTabState extends State<TravellerDashboardTab> {
           Icon(Icons.hiking, size: 36, color: AppColors.travellerForestDark.withValues(alpha: 0.6)),
           const SizedBox(height: 8),
           const Text(
-            'No upcoming expeditions booked yet',
+            'No upcoming experiences booked yet',
             style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textMain),
           ),
           const SizedBox(height: 4),
@@ -564,7 +564,7 @@ class _TravellerDashboardTabState extends State<TravellerDashboardTab> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Your Expedition Trip', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF1E40AF))),
+                Text('Your Experience Trip', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF1E40AF))),
                 SizedBox(height: 2),
                 Text('Always carry waterproof layers, thermal gear, and stay hydrated at altitudes above 2,500m.', style: TextStyle(fontSize: 11, color: Color(0xFF1E3A8A))),
               ],

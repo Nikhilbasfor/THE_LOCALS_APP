@@ -81,7 +81,7 @@ class _VerifiedGuidesScreenState extends State<VerifiedGuidesScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Verified Local Guides',
+              'Verified Local Hosts',
               style: TextStyle(
                 color: Colors.white,
                 fontWeight: FontWeight.bold,
@@ -89,7 +89,7 @@ class _VerifiedGuidesScreenState extends State<VerifiedGuidesScreen> {
               ),
             ),
             Text(
-              'Aadhaar verified hosts & expedition leaders across India',
+              'Aadhaar verified local hosts across India',
               style: TextStyle(
                 color: Color(0xFF6EE7B7),
                 fontSize: 11,
@@ -123,7 +123,7 @@ class _VerifiedGuidesScreenState extends State<VerifiedGuidesScreen> {
               onChanged: (val) => setState(() => _searchQuery = val.trim().toLowerCase()),
               style: const TextStyle(color: Colors.white, fontSize: 13),
               decoration: InputDecoration(
-                hintText: 'Search guides by name, region, or city...',
+                hintText: 'Search hosts by name, region, or city...',
                 hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 13),
                 prefixIcon: const Icon(Icons.search, color: Color(0xFF6EE7B7), size: 20),
                 suffixIcon: _searchQuery.isNotEmpty
@@ -196,7 +196,7 @@ class _VerifiedGuidesScreenState extends State<VerifiedGuidesScreen> {
                           Icon(Icons.person_search_outlined, size: 48, color: AppColors.textMuted),
                           SizedBox(height: 12),
                           Text(
-                            'No guides found',
+                            'No hosts found',
                             style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: AppColors.textMain),
                           ),
                           SizedBox(height: 6),
@@ -220,10 +220,10 @@ class _VerifiedGuidesScreenState extends State<VerifiedGuidesScreen> {
                   physics: bespokeBouncingScrollPhysics,
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
                   children: [
-                    _buildZoneSection('Northeast Guides', '🌲', 'Native hosts of the seven sisters, Sikkim, Nepal & Bhutan', northeastGuides),
-                    _buildZoneSection('North Guides', '🏔️', 'Himalayan mountaineers, high-altitude passes & valley storytellers', northGuides),
-                    _buildZoneSection('South Guides', '🌴', 'Western Ghats foragers, coastal navigators & spice naturalists', southGuides),
-                    _buildZoneSection('West Guides', '🏜️', 'Sahyadri fort historians & desert wilderness leaders', westGuides),
+                    _buildZoneSection('Northeast Hosts', '🌲', 'Native hosts of the seven sisters, Sikkim, Nepal & Bhutan', northeastGuides),
+                    _buildZoneSection('North Hosts', '🏔️', 'Northern mountaineers, high-altitude passes & valley storytellers', northGuides),
+                    _buildZoneSection('South Hosts', '🌴', 'Western Ghats foragers, coastal navigators & spice naturalists', southGuides),
+                    _buildZoneSection('West Hosts', '🏜️', 'Sahyadri fort historians & desert wilderness leaders', westGuides),
                   ],
                 );
               },
@@ -289,7 +289,7 @@ class _VerifiedGuidesScreenState extends State<VerifiedGuidesScreen> {
                 border: Border.all(color: Colors.black12),
               ),
               child: Text(
-                'New verified guides for $title are onboarding soon.',
+                'New verified hosts for $title are onboarding soon.',
                 style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
               ),
             )

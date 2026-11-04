@@ -20,7 +20,7 @@ const List<String> exploreCategories = [
   'Offbeat',
   'Heritage',
   'Camping',
-  'Expedition',
+  'Adventure',
   'Wildlife & Nature',
   'Culinary',
   'Wellness',
@@ -28,20 +28,15 @@ const List<String> exploreCategories = [
 
 const List<String> popularDestinations = [
   'All',
-  'Ladakh & Zanskar',
-  'Spiti Valley',
-  'Parvati & Tirthan Valley',
-  'Kashmir Valley',
-  'Garhwal (Kedarkantha, Har Ki Dun)',
-  'Kumaon (Pindari, Munsiyari)',
-  'Dzukou Valley (Nagaland)',
-  'Ziro Valley (Arunachal)',
-  'Meghalaya Living Roots & Cherrapunji',
-  'Sikkim & Dzongri',
-  'Wayanad & Western Ghats',
-  'Munnar & Idukki (Kerala)',
-  'Sahyadris (Maharashtra)',
-  'Jaisalmer & Thar Desert',
+  'Uttarakhand',
+  'Himachal Pradesh',
+  'Ladakh',
+  'Jammu & Kashmir',
+  'Sikkim',
+  'Arunachal Pradesh',
+  'Meghalaya',
+  'Assam',
+  'Nagaland',
 ];
 
 class ExploreHomeScreen extends StatefulWidget {
@@ -79,62 +74,6 @@ class _ExploreHomeScreenState extends State<ExploreHomeScreen> {
       _searchController.clear();
       _filterDrawerOpen = false;
     });
-  }
-
-  String _getExpeditionZone(ExperienceModel exp) {
-    final state = exp.state.toLowerCase();
-    final location = exp.city.toLowerCase();
-    final text = '$state $location ${exp.title.toLowerCase()} ${exp.description.toLowerCase()}';
-
-    // Northeast
-    if (text.contains('assam') ||
-        text.contains('meghalaya') ||
-        text.contains('arunachal') ||
-        text.contains('sikkim') ||
-        text.contains('nagaland') ||
-        text.contains('manipur') ||
-        text.contains('mizoram') ||
-        text.contains('tripura') ||
-        text.contains('dzukou') ||
-        text.contains('ziro') ||
-        text.contains('kaziranga') ||
-        text.contains('cherrapunji') ||
-        text.contains('shillong') ||
-        text.contains('tawang') ||
-        text.contains('nepal') ||
-        text.contains('bhutan')) {
-      return 'Northeast';
-    }
-
-    // South
-    if (text.contains('kerala') ||
-        text.contains('tamil') ||
-        text.contains('karnataka') ||
-        text.contains('goa') ||
-        text.contains('andhra') ||
-        text.contains('telangana') ||
-        text.contains('wayanad') ||
-        text.contains('munnar') ||
-        text.contains('coorg') ||
-        text.contains('ooty') ||
-        text.contains('kodaikanal') ||
-        text.contains('western ghats')) {
-      return 'South';
-    }
-
-    // West
-    if (text.contains('maharashtra') ||
-        text.contains('gujarat') ||
-        text.contains('mumbai') ||
-        text.contains('pune') ||
-        text.contains('sahyadri') ||
-        text.contains('kutch') ||
-        text.contains('daman')) {
-      return 'West';
-    }
-
-    // North (Default)
-    return 'North';
   }
 
   void _showHostTripDialog() {
@@ -366,9 +305,9 @@ class _ExploreHomeScreenState extends State<ExploreHomeScreen> {
                     ),
                     const SizedBox(height: 4),
 
-                    // Subtitle: Book curated, immersive experiences and intimate journeys led and guided by THE LOCALS
+                    // Subtitle: Book curated, immersive experiences and intimate journeys led by verified local hosts
                     const Text(
-                      'Book curated, immersive experiences and intimate journeys led and guided by THE LOCALS',
+                      'Book curated, immersive experiences and intimate journeys led by verified local hosts',
                       style: TextStyle(
                         fontSize: 12.5,
                         color: Colors.white70,
@@ -579,31 +518,50 @@ class _ExploreHomeScreenState extends State<ExploreHomeScreen> {
                     ],
 
                     const SizedBox(height: 12),
-                    // Category Horizontal Chips
+                    // POPULAR DESTINATIONS (Change 3)
+                    Row(
+                      children: const [
+                        Text(
+                          'POPULAR DESTINATIONS:',
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white70,
+                            letterSpacing: 0.8,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
                     SizedBox(
                       height: 32,
                       child: ListView.separated(
                         scrollDirection: Axis.horizontal,
                         physics: bespokeBouncingScrollPhysics,
-                        itemCount: exploreCategories.length,
+                        itemCount: popularDestinations.length,
                         separatorBuilder: (context, index) => const SizedBox(width: 6),
                         itemBuilder: (context, idx) {
-                          final cat = exploreCategories[idx];
-                          final isSel = _selectedCategory == cat;
+                          final dest = popularDestinations[idx];
+                          final isSel = _selectedDestination == dest;
                           return SpringTapFeedback(
                             scaleDown: 0.94,
-                            onTap: () => setState(() => _selectedCategory = cat),
+                            onTap: () {
+                              setState(() {
+                                _selectedDestination = dest;
+                                _selectedState = dest;
+                              });
+                            },
                             child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                               decoration: BoxDecoration(
-                                color: isSel ? AppColors.travellerSoftMint : Colors.white.withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(10),
+                                color: isSel ? AppColors.travellerSoftMint : Colors.white.withValues(alpha: 0.14),
+                                borderRadius: BorderRadius.circular(20),
                                 border: Border.all(
-                                  color: isSel ? AppColors.travellerSoftMint : Colors.white.withValues(alpha: 0.2),
+                                  color: isSel ? AppColors.travellerSoftMint : Colors.white.withValues(alpha: 0.25),
                                 ),
                               ),
                               child: Text(
-                                cat,
+                                dest,
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.bold,
@@ -615,11 +573,94 @@ class _ExploreHomeScreenState extends State<ExploreHomeScreen> {
                         },
                       ),
                     ),
+                    const SizedBox(height: 10),
+
+                    // CATEGORY Dropdown Menu (Change 3)
+                    Row(
+                      children: [
+                        const Text(
+                          'CATEGORY:',
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white70,
+                            letterSpacing: 0.8,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Container(
+                          height: 32,
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: Colors.white.withValues(alpha: 0.4)),
+                          ),
+                          child: DropdownButtonHideUnderline(
+                            child: DropdownButton<String>(
+                              value: _selectedCategory,
+                              icon: const Icon(Icons.keyboard_arrow_down, size: 16, color: AppColors.travellerForestDark),
+                              isDense: true,
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.travellerForestDark,
+                              ),
+                              dropdownColor: Colors.white,
+                              borderRadius: BorderRadius.circular(12),
+                              items: exploreCategories.map((cat) {
+                                return DropdownMenuItem<String>(
+                                  value: cat,
+                                  child: Text(
+                                    cat == 'All' ? 'All Categories' : cat,
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.textMain,
+                                    ),
+                                  ),
+                                );
+                              }).toList(),
+                              onChanged: (newCat) {
+                                if (newCat != null) {
+                                  setState(() => _selectedCategory = newCat);
+                                }
+                              },
+                            ),
+                          ),
+                        ),
+                        if (_selectedCategory != 'All') ...[
+                          const SizedBox(width: 8),
+                          GestureDetector(
+                            onTap: () => setState(() => _selectedCategory = 'All'),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: Colors.red.withValues(alpha: 0.2),
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(color: Colors.redAccent.withValues(alpha: 0.5)),
+                              ),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.close, size: 12, color: Colors.white),
+                                  SizedBox(width: 2),
+                                  Text(
+                                    'Reset',
+                                    style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.white),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
                   ],
                 ),
               ),
 
-              // ZONAL EXPEDITIONS OF INDIA (Requirement 5)
+              // EXPERIENCES SECTION (Change 1: Featured & All Experiences)
               StreamBuilder<List<ExperienceModel>>(
                 stream: _expRepo.getApprovedExperiencesStream(),
                 builder: (context, snapshot) {
@@ -634,8 +675,11 @@ class _ExploreHomeScreenState extends State<ExploreHomeScreen> {
 
                   // Filter logic
                   var filtered = allExp.where((exp) {
-                    if (_selectedCategory != 'All' && exp.category.toLowerCase() != _selectedCategory.toLowerCase()) {
-                      return false;
+                    if (_selectedCategory != 'All') {
+                      final cat = _selectedCategory.toLowerCase();
+                      final expCat = exp.category.toLowerCase();
+                      final matches = (expCat == cat) || (cat == 'adventure' && expCat == 'expedition');
+                      if (!matches) return false;
                     }
                     if (_selectedState != 'All' && _selectedState != 'All Regions') {
                       final s = _selectedState.toLowerCase();
@@ -667,18 +711,62 @@ class _ExploreHomeScreenState extends State<ExploreHomeScreen> {
                     return true;
                   }).toList();
 
-                  // Divide into 4 Indian Zonal Sections (Requirement 5)
-                  final northeastList = filtered.where((e) => _getExpeditionZone(e) == 'Northeast').toList();
-                  final northList = filtered.where((e) => _getExpeditionZone(e) == 'North').toList();
-                  final southList = filtered.where((e) => _getExpeditionZone(e) == 'South').toList();
-                  final westList = filtered.where((e) => _getExpeditionZone(e) == 'West').toList();
+                  final isDefaultView = _searchController.text.isEmpty && _selectedCategory == 'All' && _selectedDestination == 'All';
+                  final featuredList = isDefaultView
+                      ? (filtered.where((e) => e.guideRating >= 4.5).isNotEmpty
+                          ? filtered.where((e) => e.guideRating >= 4.5).take(4).toList()
+                          : filtered.take(3).toList())
+                      : <ExperienceModel>[];
+
+                  if (filtered.isEmpty) {
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 32),
+                      child: Container(
+                        padding: const EdgeInsets.all(24),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: AppColors.cardBorder),
+                        ),
+                        child: Column(
+                          children: [
+                            const Icon(Icons.explore_off_outlined, size: 48, color: AppColors.textMuted),
+                            const SizedBox(height: 12),
+                            const Text(
+                              'No Experiences Found',
+                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: AppColors.textMain),
+                            ),
+                            const SizedBox(height: 6),
+                            const Text(
+                              'We couldn\'t find any experiences matching your criteria. Try adjusting your search or filters.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+                            ),
+                            const SizedBox(height: 16),
+                            ElevatedButton(
+                              onPressed: _resetAllFilters,
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColors.travellerForestDark,
+                                foregroundColor: Colors.white,
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                              ),
+                              child: const Text('Clear All Filters', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }
 
                   return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _buildZoneSection('Northeast Expeditions', '🌲', 'Living roots, high passes, sacred monasteries & untouched valleys', northeastList),
-                      _buildZoneSection('North Expeditions', '🏔️', 'Himalayan ridges, ancient trade trails & remote mountain homestays', northList),
-                      _buildZoneSection('South Expeditions', '🌴', 'Western Ghats rainforests, spice trails & coastal native cultures', southList),
-                      _buildZoneSection('West Expeditions', '🏜️', 'Sahyadri cliffside forts, Thar sands & indigenous desert heritage', westList),
+                      if (featuredList.isNotEmpty) ...[
+                        _buildFeaturedExperiencesSection(featuredList),
+                        const SizedBox(height: 8),
+                      ],
+                      _buildAllExperiencesSection(filtered),
                     ],
                   );
                 },
@@ -743,7 +831,7 @@ class _ExploreHomeScreenState extends State<ExploreHomeScreen> {
                     _buildWhyChoosePoint(
                       num: '1',
                       title: '100% Native & Verified Local Hosts',
-                      desc: 'Every expedition is led by born-and-raised indigenous mountain residents, certified guides, and elder storytellers. Never outsourced city contractors.',
+                      desc: 'Every experience is led by born-and-raised indigenous local residents, certified local hosts, and elder storytellers. Never outsourced city contractors.',
                       badgeColor: const Color(0xFF059669),
                     ),
                     const SizedBox(height: 12),
@@ -759,7 +847,7 @@ class _ExploreHomeScreenState extends State<ExploreHomeScreen> {
                     _buildWhyChoosePoint(
                       num: '3',
                       title: 'Direct Grassroots Economic Impact',
-                      desc: 'Over 85% of expedition payments stay directly inside remote valleys with homestay cooks, porters, and artisan families, keeping villages alive.',
+                      desc: 'Over 85% of experience payments stay directly inside remote local communities with homestay cooks, porters, and artisan families, keeping villages alive.',
                       badgeColor: const Color(0xFFD97706),
                     ),
                     const SizedBox(height: 12),
@@ -811,22 +899,22 @@ class _ExploreHomeScreenState extends State<ExploreHomeScreen> {
                     ),
                     const SizedBox(height: 4),
                     const Text(
-                      'Curated expeditions led by verified indigenous hosts.',
+                      'Curated experiences led by verified indigenous hosts.',
                       style: TextStyle(fontSize: 12, color: Colors.white60),
                     ),
                     const SizedBox(height: 20),
 
-                    // Famous 4 Best Expeditions (Requirement 8)
+                    // Famous Best Experiences (Change 1)
                     const Text(
-                      'MOST FAMOUS EXPEDITIONS',
+                      'MOST POPULAR EXPERIENCES',
                       style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF6EE7B7), letterSpacing: 1.0),
                     ),
                     const SizedBox(height: 10),
 
-                    _buildFamousExpeditionItem('Roopkund Mystery Lake Expedition', 'Uttarakhand · 8 Days', '₹18,500'),
-                    _buildFamousExpeditionItem('Chadar Frozen River Trek', 'Zanskar, Ladakh · 9 Days', '₹28,000'),
-                    _buildFamousExpeditionItem('Dzukou Valley & Hornbill Trail', 'Nagaland · 6 Days', '₹16,200'),
-                    _buildFamousExpeditionItem('Markha Valley Wildlife Trail', 'Hemis, Ladakh · 7 Days', '₹19,800'),
+                    _buildFamousExperienceItem('Roopkund Mystery Lake Experience', 'Uttarakhand · 8 Days', '₹18,500'),
+                    _buildFamousExperienceItem('Chadar Frozen River Trek', 'Zanskar, Ladakh · 9 Days', '₹28,000'),
+                    _buildFamousExperienceItem('Dzukou Valley & Hornbill Trail', 'Nagaland · 6 Days', '₹16,200'),
+                    _buildFamousExperienceItem('Markha Valley Wildlife Trail', 'Hemis, Ladakh · 7 Days', '₹19,800'),
 
                     const SizedBox(height: 20),
                     const Divider(color: Colors.white12),
@@ -858,11 +946,7 @@ class _ExploreHomeScreenState extends State<ExploreHomeScreen> {
     );
   }
 
-  Widget _buildZoneSection(String title, String emoji, String tagline, List<ExperienceModel> exps) {
-    if (exps.isEmpty && (_searchController.text.isNotEmpty || _selectedCategory != 'All' || _selectedState != 'All')) {
-      return const SizedBox.shrink();
-    }
-
+  Widget _buildFeaturedExperiencesSection(List<ExperienceModel> exps) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 4),
       child: Column(
@@ -870,73 +954,102 @@ class _ExploreHomeScreenState extends State<ExploreHomeScreen> {
         children: [
           Row(
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Text(
-                          title,
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.textMain,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: AppColors.travellerLightMint,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Text(
-                            '${exps.length}',
-                            style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.travellerForestDark),
-                          ),
-                        ),
-                      ],
-                    ),
-                    Text(
-                      tagline,
-                      style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
-                    ),
-                  ],
+              const Icon(Icons.auto_awesome, color: Color(0xFFD97706), size: 18),
+              const SizedBox(width: 6),
+              const Text(
+                'Featured Experiences',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.textMain,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFEF3C7),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: const Color(0xFFFDE68A)),
+                ),
+                child: const Text(
+                  'Curated',
+                  style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF92400E)),
                 ),
               ),
             ],
           ),
+          const SizedBox(height: 2),
+          const Text(
+            'Handpicked journeys and top-rated trails led by verified local hosts',
+            style: TextStyle(fontSize: 11, color: AppColors.textMuted),
+          ),
           const SizedBox(height: 12),
+          ListView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: exps.length,
+            itemBuilder: (context, idx) {
+              final exp = exps[idx];
+              return _CompactExperienceCard(
+                experience: exp,
+                onTap: () => ExperienceDetailModal.show(context, exp),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
 
-          if (exps.isEmpty)
-            Container(
-              padding: const EdgeInsets.all(16),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.7),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.black12),
+  Widget _buildAllExperiencesSection(List<ExperienceModel> exps) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Text(
+                'All Experiences',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.textMain,
+                ),
               ),
-              child: Text(
-                'New local hosts in $title are onboarding soon. Check back shortly!',
-                style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
-                textAlign: TextAlign.center,
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(
+                  color: AppColors.travellerLightMint,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  '${exps.length}',
+                  style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.travellerForestDark),
+                ),
               ),
-            )
-          else
-            ListView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: exps.length,
-              itemBuilder: (context, idx) {
-                final exp = exps[idx];
-                return _CompactExperienceCard(
-                  experience: exp,
-                  onTap: () => ExperienceDetailModal.show(context, exp),
-                );
-              },
-            ),
+            ],
+          ),
+          const SizedBox(height: 2),
+          const Text(
+            'Authentic journeys guided by verified local hosts across India',
+            style: TextStyle(fontSize: 11, color: AppColors.textMuted),
+          ),
+          const SizedBox(height: 12),
+          ListView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: exps.length,
+            itemBuilder: (context, idx) {
+              final exp = exps[idx];
+              return _CompactExperienceCard(
+                experience: exp,
+                onTap: () => ExperienceDetailModal.show(context, exp),
+              );
+            },
+          ),
         ],
       ),
     );
@@ -993,7 +1106,7 @@ class _ExploreHomeScreenState extends State<ExploreHomeScreen> {
     );
   }
 
-  Widget _buildFamousExpeditionItem(String title, String subtitle, String price) {
+  Widget _buildFamousExperienceItem(String title, String subtitle, String price) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(

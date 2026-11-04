@@ -91,16 +91,16 @@ class RoleSelectionScreen extends StatelessWidget {
 
                 const Spacer(flex: 2),
 
-                // Frosted Glassmorphism Traveller Role Card
+                // Frosted Glassmorphism Traveller Role Card (GREEN per Change 2)
                 _GlassRoleCard(
                   title: 'Book an experience',
-                  subtitle: 'Discover authentic guided expeditions, curated immersive experiences and verified local hosts',
+                  subtitle: 'Discover authentic curated experiences, unique local journeys and verified local hosts',
                   badge: 'EXPLORE',
                   icon: Icons.backpack_outlined,
-                  accentColor: const Color(0xFF38BDF8),
+                  accentColor: const Color(0xFF34D399),
                   gradientColors: [
-                    const Color(0xFF0284C7).withValues(alpha: 0.55),
-                    const Color(0xFF0C4A6E).withValues(alpha: 0.75),
+                    const Color(0xFF059669).withValues(alpha: 0.55),
+                    const Color(0xFF064E3B).withValues(alpha: 0.75),
                   ],
                   onTap: () {
                     Navigator.of(context).push(
@@ -112,16 +112,16 @@ class RoleSelectionScreen extends StatelessWidget {
                 ).staggeredEntrance(index: 3),
                 const SizedBox(height: 18),
 
-                // Frosted Glassmorphism Guide Role Card
+                // Frosted Glassmorphism Host Role Card (BLUE per Change 2)
                 _GlassRoleCard(
                   title: 'Host an experience',
-                  subtitle: 'Create itineraries, host experiences and lead the travellers through your local homeland',
-                  badge: 'HOST & GUIDE',
+                  subtitle: 'Create itineraries, host experiences and lead travellers through your local homeland',
+                  badge: 'HOST',
                   icon: Icons.nature_people_outlined,
-                  accentColor: const Color(0xFF34D399),
+                  accentColor: const Color(0xFF38BDF8),
                   gradientColors: [
-                    const Color(0xFF059669).withValues(alpha: 0.55),
-                    const Color(0xFF064E3B).withValues(alpha: 0.75),
+                    const Color(0xFF0284C7).withValues(alpha: 0.55),
+                    const Color(0xFF0C4A6E).withValues(alpha: 0.75),
                   ],
                   onTap: () {
                     Navigator.of(context).push(

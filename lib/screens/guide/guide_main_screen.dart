@@ -49,7 +49,7 @@ class _GuideMainScreenState extends State<GuideMainScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: const [
               Text(
-                'Explore authentic expeditions, browse verified local hosts, and book intimate journeys.',
+                'Explore authentic experiences, browse verified local hosts, and book intimate journeys.',
                 style: TextStyle(fontSize: 13, color: AppColors.textMuted, height: 1.4),
               ),
               SizedBox(height: 14),

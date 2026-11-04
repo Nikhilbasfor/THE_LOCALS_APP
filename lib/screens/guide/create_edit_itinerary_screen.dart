@@ -219,7 +219,7 @@ class _CreateEditItineraryScreenState extends State<CreateEditItineraryScreen> {
       _days = [
         ItineraryDay(
           dayNumber: 1,
-          dayTitle: 'Arrival & Expedition Briefing',
+          dayTitle: 'Arrival & Experience Briefing',
           accommodation: 'Local Homestay / Eco Lodge',
           accommodationMapsUrl: '',
           mealsIncluded: const ['Dinner'],
@@ -235,7 +235,7 @@ class _CreateEditItineraryScreenState extends State<CreateEditItineraryScreen> {
         ),
       ];
       _inclusions = [
-        'Certified local host and trail safety guides',
+        'Certified local host and trail safety hosts',
         'All homestay / camp accommodations',
         'Traditional meals and mountain tea',
         'Inner Line Permits and forest passes',
@@ -297,7 +297,7 @@ class _CreateEditItineraryScreenState extends State<CreateEditItineraryScreen> {
       _days.add(
         ItineraryDay(
           dayNumber: nextDayNum,
-          dayTitle: 'Expedition Day $nextDayNum',
+          dayTitle: 'Experience Day $nextDayNum',
           accommodation: 'Homestay / Alpine Tents',
           accommodationMapsUrl: '',
           mealsIncluded: const ['Breakfast', 'Dinner'],
@@ -665,7 +665,7 @@ class _CreateEditItineraryScreenState extends State<CreateEditItineraryScreen> {
         builder: (ctx) => AlertDialog(
           title: const Text('No Itinerary Provided', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
           content: const Text(
-            'You haven\'t created a Day-by-Day schedule or attached an Itinerary PDF brochure yet.\n\nWe recommend providing at least one format so travellers understand the expedition plan.\n\nDo you want to submit anyway?',
+            'You haven\'t created a Day-by-Day schedule or attached an Itinerary PDF brochure yet.\n\nWe recommend providing at least one format so travellers understand the experience plan.\n\nDo you want to submit anyway?',
             style: TextStyle(fontSize: 13),
           ),
           actions: [
@@ -1142,7 +1142,7 @@ class _CreateEditItineraryScreenState extends State<CreateEditItineraryScreen> {
                             while (_days.length < val) {
                               _days.add(ItineraryDay(
                                 dayNumber: _days.length + 1,
-                                dayTitle: 'Expedition Day ${_days.length + 1}',
+                                dayTitle: 'Experience Day ${_days.length + 1}',
                                 accommodation: 'Homestay / Alpine Tents',
                                 accommodationMapsUrl: '',
                                 mealsIncluded: const ['Breakfast', 'Dinner'],

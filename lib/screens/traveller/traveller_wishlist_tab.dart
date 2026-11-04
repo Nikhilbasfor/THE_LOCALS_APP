@@ -74,7 +74,7 @@ class TravellerWishlistTab extends StatelessWidget {
                     const SizedBox(height: 16),
                     const Text('Your Wishlist is Empty', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.travellerForestDark)),
                     const SizedBox(height: 8),
-                    const Text('Save your favorite expedition itineraries to view them later.', style: TextStyle(fontSize: 12, color: AppColors.textMuted)),
+                    const Text('Save your favorite experience itineraries to view them later.', style: TextStyle(fontSize: 12, color: AppColors.textMuted)),
                   ],
                 ),
               );

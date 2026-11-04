@@ -1108,7 +1108,7 @@ class _GuideOnboardingScreenState extends State<GuideOnboardingScreen> {
       children: [
         const Text('Identity Verification (Aadhaar)', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textMain)),
         const SizedBox(height: 6),
-        const Text('Government ID verification is required to maintain safety across expeditions.', style: TextStyle(fontSize: 12, color: AppColors.textMuted)),
+        const Text('Government ID verification is required to maintain safety across experiences.', style: TextStyle(fontSize: 12, color: AppColors.textMuted)),
         const SizedBox(height: 24),
 
         Column(

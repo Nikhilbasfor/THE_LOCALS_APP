@@ -469,7 +469,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           const SizedBox(height: 6),
                           Text(
                             isGuide
-                                ? 'Welcome back! Sign in to host expeditions'
+                                ? 'Welcome back! Sign in to host experiences'
                                 : 'Welcome back! Sign in to continue your adventure',
                             textAlign: TextAlign.center,
                             style: TextStyle(
