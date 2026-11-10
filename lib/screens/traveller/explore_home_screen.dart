@@ -28,6 +28,7 @@ const List<String> exploreCategories = [
 
 const List<String> popularDestinations = [
   'All',
+  'Nepal',
   'Uttarakhand',
   'Himachal Pradesh',
   'Ladakh',
@@ -53,7 +54,7 @@ class _ExploreHomeScreenState extends State<ExploreHomeScreen> {
   String _selectedCategory = 'All';
   String _selectedState = 'All';
   String _selectedDestination = 'All';
-  double _maxPrice = 100000;
+  double _maxPrice = 500000;
   bool _filterDrawerOpen = false;
 
   int get _activeFiltersCount {
@@ -61,7 +62,7 @@ class _ExploreHomeScreenState extends State<ExploreHomeScreen> {
     if (_selectedCategory != 'All') count++;
     if (_selectedState != 'All' && _selectedState != 'All Regions') count++;
     if (_selectedDestination != 'All') count++;
-    if (_maxPrice < 100000) count++;
+    if (_maxPrice < 500000) count++;
     return count;
   }
 
@@ -70,7 +71,7 @@ class _ExploreHomeScreenState extends State<ExploreHomeScreen> {
       _selectedCategory = 'All';
       _selectedState = 'All';
       _selectedDestination = 'All';
-      _maxPrice = 100000;
+      _maxPrice = 500000;
       _searchController.clear();
       _filterDrawerOpen = false;
     });
@@ -430,14 +431,14 @@ class _ExploreHomeScreenState extends State<ExploreHomeScreen> {
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 const Text('MAX PRICE', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textMuted)),
-                                Text('₹${_maxPrice.toInt()}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.travellerForestDark)),
+                                Text(_maxPrice >= 500000 ? 'Any Price' : '₹${_maxPrice.toInt()}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.travellerForestDark)),
                               ],
                             ),
                             Slider(
                               value: _maxPrice,
                               min: 1000,
-                              max: 100000,
-                              divisions: 99,
+                              max: 500000,
+                              divisions: 100,
                               activeColor: AppColors.travellerForestDark,
                               onChanged: (v) => setState(() => _maxPrice = v),
                             ),
@@ -695,7 +696,7 @@ class _ExploreHomeScreenState extends State<ExploreHomeScreen> {
                         return false;
                       }
                     }
-                    if (exp.price > _maxPrice) {
+                    if (_maxPrice < 500000 && exp.price > _maxPrice) {
                       return false;
                     }
                     if (_searchController.text.trim().isNotEmpty) {
