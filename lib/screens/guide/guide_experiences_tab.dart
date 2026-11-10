@@ -52,7 +52,7 @@ class _GuideExperiencesTabState extends State<GuideExperiencesTab> with SingleTi
           final allExps = snapshot.data ?? [];
           final pendingExps = allExps.where((e) {
             final s = e.status.toLowerCase().trim();
-            return s == 'pending' || s == 'changes_requested' || s.isEmpty;
+            return s == 'pending' || s == 'changes_requested' || s == 'draft' || s.isEmpty;
           }).toList();
           final approvedExps = allExps.where((e) {
             final s = e.status.toLowerCase().trim();
@@ -76,7 +76,7 @@ class _GuideExperiencesTabState extends State<GuideExperiencesTab> with SingleTi
                   labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11),
                   tabs: [
                     Tab(text: 'APPROVED (${approvedExps.length})'),
-                    Tab(text: 'REQUESTED (${pendingExps.length})'),
+                    Tab(text: 'DRAFTS & REVIEW (${pendingExps.length})'),
                     Tab(text: 'REJECTED (${rejectedExps.length})'),
                   ],
                 ),
@@ -93,7 +93,7 @@ class _GuideExperiencesTabState extends State<GuideExperiencesTab> with SingleTi
                     ),
                     _ItineraryList(
                       list: pendingExps,
-                      emptyMessage: 'No requested itineraries waiting for admin approval.',
+                      emptyMessage: 'No drafts or requested itineraries waiting for admin approval.',
                     ),
                     _ItineraryList(
                       list: rejectedExps,
@@ -233,26 +233,52 @@ class _ItineraryList extends StatelessWidget {
                       },
                     ),
                     const SizedBox(width: 8),
-                    ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: hasFeedback ? Colors.amber.shade800 : AppColors.headerNavy,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                    if (exp.status.toLowerCase().trim() == 'approved' ||
+                        exp.status.toLowerCase().trim() == 'published' ||
+                        exp.status.toLowerCase().trim() == 'active')
+                      OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.grey.shade600,
+                          side: BorderSide(color: Colors.grey.shade400),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        ),
+                        icon: const Icon(Icons.lock_outline, size: 14),
+                        label: const Text('Published (Locked)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                        onPressed: () {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Published itineraries are live and locked to protect confirmed traveller bookings. Contact admin support to request changes.'),
+                              backgroundColor: AppColors.headerNavy,
+                            ),
+                          );
+                        },
+                      )
+                    else
+                      ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: hasFeedback
+                              ? Colors.amber.shade800
+                              : (exp.status.toLowerCase().trim() == 'draft' ? Colors.blue.shade700 : AppColors.headerNavy),
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        ),
+                        icon: Icon(exp.status.toLowerCase().trim() == 'draft' ? Icons.edit_note : Icons.edit, size: 16),
+                        label: Text(
+                          hasFeedback
+                              ? 'Edit & Resubmit'
+                              : (exp.status.toLowerCase().trim() == 'draft' ? 'Continue Draft' : 'Edit Submission'),
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                        ),
+                        onPressed: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => CreateEditItineraryScreen(experience: exp),
+                            ),
+                          );
+                        },
                       ),
-                      icon: const Icon(Icons.edit, size: 16),
-                      label: Text(
-                        hasFeedback ? 'Edit & Resubmit' : 'Edit Itinerary',
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-                      ),
-                      onPressed: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => CreateEditItineraryScreen(experience: exp),
-                          ),
-                        );
-                      },
-                    ),
                   ],
                 ),
               ],
@@ -275,15 +301,20 @@ class _StatusBadge extends StatelessWidget {
     Color text = AppColors.statusPendingText;
     String label = status;
 
-    if (status == 'approved' || status == 'published' || status == 'active') {
+    final lower = status.toLowerCase().trim();
+    if (lower == 'approved' || lower == 'published' || lower == 'active') {
       bg = AppColors.statusApprovedBg;
       text = AppColors.statusApprovedText;
-      label = 'APPROVED';
-    } else if (status == 'changes_requested') {
+      label = 'APPROVED & LIVE';
+    } else if (lower == 'draft') {
+      bg = Colors.blue.shade50;
+      text = Colors.blue.shade800;
+      label = 'DRAFT (UNPUBLISHED)';
+    } else if (lower == 'changes_requested') {
       bg = Colors.amber.shade100;
       text = Colors.amber.shade900;
       label = 'CHANGES REQUESTED';
-    } else if (status == 'rejected' || status == 'revoked') {
+    } else if (lower == 'rejected' || lower == 'revoked') {
       bg = AppColors.statusRevokedBg;
       text = AppColors.statusRevokedText;
       label = 'REJECTED';

@@ -644,9 +644,112 @@ class _CreateEditItineraryScreenState extends State<CreateEditItineraryScreen> {
   // ---------------------------------------------------------------------------
   // SAVE & PUBLISH HANDLER
   // ---------------------------------------------------------------------------
+  Future<void> _handleSaveDraft() async {
+    final user = _authRepo.currentUser;
+    if (user == null) return;
+
+    if (_titleController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter at least a title to save a draft.'), backgroundColor: AppColors.brandRed),
+      );
+      return;
+    }
+
+    setState(() => _isSaving = true);
+
+    try {
+      final profile = await _authRepo.getUserProfile(user.uid);
+
+      if (_days.isNotEmpty && _routePins.isNotEmpty) {
+        final firstDay = _days.first;
+        _days[0] = ItineraryDay(
+          dayNumber: firstDay.dayNumber,
+          dayTitle: firstDay.dayTitle,
+          accommodation: firstDay.accommodation,
+          accommodationPlaceId: firstDay.accommodationPlaceId,
+          accommodationMapsUrl: firstDay.accommodationMapsUrl,
+          mealsIncluded: firstDay.mealsIncluded,
+          transportInfo: firstDay.transportInfo,
+          overnightStay: firstDay.overnightStay,
+          activities: firstDay.activities,
+          highlights: firstDay.highlights,
+          routePins: List.from(_routePins),
+        );
+      }
+
+      final expToSave = ExperienceModel(
+        id: widget.experience?.id ?? '',
+        title: _titleController.text.trim(),
+        description: _descController.text.trim(),
+        guideId: user.uid,
+        guideName: profile?.name ?? 'Local Guide',
+        guidePhone: profile?.phone ?? '',
+        guideExperienceYears: profile?.experienceYears ?? 2,
+        country: _countryController.text.trim().isNotEmpty ? _countryController.text.trim() : 'India',
+        state: _stateController.text.trim(),
+        city: _cityController.text.trim(),
+        category: _selectedCategory,
+        fitnessLevel: _selectedFitnessLevel,
+        bestSeason: _selectedBestSeason,
+        price: double.tryParse(_priceController.text) ?? 0.0,
+        durationDays: _durationDays,
+        durationNights: _durationNights,
+        maxGroupSize: _maxGroupSize,
+        meetingPoint: _meetingPointController.text.trim(),
+        meetingPointMapsUrl: _meetingPointMapsUrlController.text.trim(),
+        cancellationPolicy: _cancellationPolicyController.text.trim(),
+        termsAndConditions: _termsAndConditionsController.text.trim(),
+        permitsRequired: _permitsRequiredController.text.trim(),
+        pdfUrl: _pdfUrl,
+        pdfName: _pdfName.isNotEmpty ? _pdfName : (_pdfUrl.isNotEmpty ? 'Itinerary_Document.pdf' : ''),
+        images: _galleryImages,
+        thingsToCarry: _thingsToCarry,
+        inclusions: _inclusions,
+        exclusions: _exclusions,
+        days: _days,
+        status: 'draft',
+      );
+
+      await _expRepo.saveItinerary(expToSave);
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Itinerary draft saved! You can resume and edit anytime from your dashboard.'),
+          backgroundColor: navyBlue,
+        ),
+      );
+
+      Navigator.of(context).pop();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error saving draft: $e'), backgroundColor: AppColors.brandRed),
+      );
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
+  }
+
   Future<void> _handleSave() async {
     final user = _authRepo.currentUser;
     if (user == null) return;
+
+    final bool isPublishedLocked = widget.experience != null &&
+        (widget.experience!.status.toLowerCase() == 'approved' ||
+         widget.experience!.status.toLowerCase() == 'published' ||
+         widget.experience!.status.toLowerCase() == 'active');
+
+    if (isPublishedLocked) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Published itineraries are live and locked to protect existing bookings. Changes require admin approval.'),
+          backgroundColor: AppColors.brandRed,
+        ),
+      );
+      return;
+    }
 
     if (_titleController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -784,6 +887,11 @@ class _CreateEditItineraryScreenState extends State<CreateEditItineraryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final bool isPublishedLocked = widget.experience != null &&
+        (widget.experience!.status.toLowerCase().trim() == 'approved' ||
+         widget.experience!.status.toLowerCase().trim() == 'published' ||
+         widget.experience!.status.toLowerCase().trim() == 'active');
+
     return Scaffold(
       backgroundColor: softPageBg,
       appBar: AppBar(
@@ -808,16 +916,75 @@ class _CreateEditItineraryScreenState extends State<CreateEditItineraryScreen> {
               ),
             ),
             const SizedBox(width: 10),
-            Text(
-              widget.experience != null ? 'THE LOCALS · EDIT ITINERARY' : 'THE LOCALS · CREATE ITINERARY',
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, letterSpacing: 1.0, color: Colors.white),
+            Expanded(
+              child: Text(
+                isPublishedLocked
+                    ? 'THE LOCALS · VIEW ITINERARY'
+                    : (widget.experience != null ? 'THE LOCALS · EDIT ITINERARY' : 'THE LOCALS · CREATE ITINERARY'),
+                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, letterSpacing: 1.0, color: Colors.white),
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
           ],
         ),
+        actions: [
+          if (isPublishedLocked)
+            Container(
+              margin: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: Colors.amber.shade900.withValues(alpha: 0.3),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Colors.amber.shade300),
+              ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.lock, size: 13, color: Colors.amberAccent),
+                  SizedBox(width: 4),
+                  Text('LOCKED', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
+                ],
+              ),
+            )
+          else
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: TextButton.icon(
+                onPressed: _isSaving ? null : _handleSaveDraft,
+                icon: const Icon(Icons.bookmark_outline, size: 15, color: Colors.white),
+                label: const Text('Save Draft', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11)),
+                style: TextButton.styleFrom(
+                  backgroundColor: Colors.white.withValues(alpha: 0.15),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                ),
+              ),
+            ),
+        ],
       ),
       body: SafeArea(
         child: Column(
           children: [
+            // Published Lock Notice Banner
+            if (isPublishedLocked)
+              Container(
+                width: double.infinity,
+                color: Colors.amber.shade100,
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                child: Row(
+                  children: [
+                    Icon(Icons.lock, size: 18, color: Colors.amber.shade900),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'This itinerary is published & active. To protect confirmed bookings, hosts cannot modify published itineraries directly. Contact admin support for changes.',
+                        style: TextStyle(color: Colors.amber.shade900, fontSize: 11.5, fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
             // 3-Step Wizard Navigation Header Bar
             Container(
               color: navyBlue,
@@ -850,63 +1017,131 @@ class _CreateEditItineraryScreenState extends State<CreateEditItineraryScreen> {
                   BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 8, offset: const Offset(0, -2))
                 ],
               ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  if (_currentStep > 0)
-                    OutlinedButton.icon(
-                      onPressed: () => setState(() => _currentStep--),
-                      icon: const Icon(Icons.arrow_back_ios, size: 14),
-                      label: const Text('Back'),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: navyBlue,
-                        side: const BorderSide(color: navyBlue),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                      ),
+              child: isPublishedLocked
+                  ? Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        if (_currentStep > 0)
+                          OutlinedButton.icon(
+                            onPressed: () => setState(() => _currentStep--),
+                            icon: const Icon(Icons.arrow_back_ios, size: 14),
+                            label: const Text('Back'),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: navyBlue,
+                              side: const BorderSide(color: navyBlue),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                            ),
+                          )
+                        else
+                          const SizedBox(),
+                        if (_currentStep < 2)
+                          ElevatedButton.icon(
+                            onPressed: () => setState(() => _currentStep++),
+                            icon: const Text('Next Step', style: TextStyle(fontWeight: FontWeight.bold)),
+                            label: const Icon(Icons.arrow_forward_ios, size: 14),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: navyBlue,
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                            ),
+                          )
+                        else
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                            decoration: BoxDecoration(
+                              color: Colors.grey.shade100,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: Colors.grey.shade300),
+                            ),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.lock_outline, size: 14, color: AppColors.textMuted),
+                                SizedBox(width: 6),
+                                Text(
+                                  'Published & Locked (Read Only)',
+                                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5, color: AppColors.textMuted),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
                     )
-                  else
-                    const SizedBox(),
-                  
-                  if (_currentStep == 0)
-                    ElevatedButton.icon(
-                      onPressed: () => setState(() => _currentStep = 1),
-                      icon: const Text('Next: Day-by-Day Plan', style: TextStyle(fontWeight: FontWeight.bold)),
-                      label: const Icon(Icons.arrow_forward_ios, size: 14),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: navyBlue,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                      ),
-                    )
-                  else if (_currentStep == 1)
-                    ElevatedButton.icon(
-                      onPressed: () => setState(() => _currentStep = 2),
-                      icon: const Text('Next: PDF & Logistics', style: TextStyle(fontWeight: FontWeight.bold)),
-                      label: const Icon(Icons.arrow_forward_ios, size: 14),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: navyBlue,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                      ),
-                    )
-                  else
-                    ElevatedButton.icon(
-                      onPressed: _isSaving ? null : _handleSave,
-                      icon: _isSaving
-                          ? const SizedBox(height: 16, width: 16, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                          : const Icon(Icons.send_rounded, size: 18),
-                      label: Text(_isSaving ? 'Submitting...' : 'Submit Itinerary to Admin', style: const TextStyle(fontWeight: FontWeight.bold)),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.brandGreen,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                      ),
+                  : Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        if (_currentStep > 0)
+                          OutlinedButton.icon(
+                            onPressed: () => setState(() => _currentStep--),
+                            icon: const Icon(Icons.arrow_back_ios, size: 14),
+                            label: const Text('Back'),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: navyBlue,
+                              side: const BorderSide(color: navyBlue),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                            ),
+                          )
+                        else
+                          const SizedBox(),
+                        
+                        Row(
+                          children: [
+                            OutlinedButton.icon(
+                              onPressed: _isSaving ? null : _handleSaveDraft,
+                              icon: const Icon(Icons.bookmark_outline, size: 14),
+                              label: const Text('Save Draft', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5)),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: navyBlue,
+                                side: const BorderSide(color: navyBlue),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+
+                            if (_currentStep == 0)
+                              ElevatedButton.icon(
+                                onPressed: () => setState(() => _currentStep = 1),
+                                icon: const Text('Next', style: TextStyle(fontWeight: FontWeight.bold)),
+                                label: const Icon(Icons.arrow_forward_ios, size: 14),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: navyBlue,
+                                  foregroundColor: Colors.white,
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                                ),
+                              )
+                            else if (_currentStep == 1)
+                              ElevatedButton.icon(
+                                onPressed: () => setState(() => _currentStep = 2),
+                                icon: const Text('Next', style: TextStyle(fontWeight: FontWeight.bold)),
+                                label: const Icon(Icons.arrow_forward_ios, size: 14),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: navyBlue,
+                                  foregroundColor: Colors.white,
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                                ),
+                              )
+                            else
+                              ElevatedButton.icon(
+                                onPressed: _isSaving ? null : _handleSave,
+                                icon: _isSaving
+                                    ? const SizedBox(height: 14, width: 14, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                                    : const Icon(Icons.send_rounded, size: 15),
+                                label: Text(_isSaving ? 'Submitting...' : 'Submit to Admin', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: AppColors.brandGreen,
+                                  foregroundColor: Colors.white,
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
                     ),
-                ],
-              ),
             ),
           ],
         ),
