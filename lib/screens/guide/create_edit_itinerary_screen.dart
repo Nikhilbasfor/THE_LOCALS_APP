@@ -43,6 +43,10 @@ class _CreateEditItineraryScreenState extends State<CreateEditItineraryScreen> {
   final _stateController = TextEditingController();
   final _cityController = TextEditingController();
   final _priceController = TextEditingController();
+  final _tier1PriceController = TextEditingController();
+  final _tier2PriceController = TextEditingController();
+  final _tier3To6PriceController = TextEditingController();
+  final _tier6PlusPriceController = TextEditingController();
   final _meetingPointController = TextEditingController();
   final _meetingPointMapsUrlController = TextEditingController();
   final _cancellationPolicyController = TextEditingController();
@@ -189,6 +193,18 @@ class _CreateEditItineraryScreenState extends State<CreateEditItineraryScreen> {
       _cityController.text = exp.city;
       _stateController.text = exp.state;
       _priceController.text = exp.price > 0 ? exp.price.toInt().toString() : '';
+      _tier1PriceController.text = (exp.tier1PaxPrice != null && exp.tier1PaxPrice! > 0)
+          ? exp.tier1PaxPrice!.toInt().toString()
+          : (exp.price > 0 ? exp.price.toInt().toString() : '');
+      _tier2PriceController.text = (exp.tier2PaxPrice != null && exp.tier2PaxPrice! > 0)
+          ? exp.tier2PaxPrice!.toInt().toString()
+          : '';
+      _tier3To6PriceController.text = (exp.tier3To6PaxPrice != null && exp.tier3To6PaxPrice! > 0)
+          ? exp.tier3To6PaxPrice!.toInt().toString()
+          : '';
+      _tier6PlusPriceController.text = (exp.tier6PlusPaxPrice != null && exp.tier6PlusPaxPrice! > 0)
+          ? exp.tier6PlusPaxPrice!.toInt().toString()
+          : '';
       _meetingPointController.text = exp.meetingPoint;
       _meetingPointMapsUrlController.text = exp.meetingPointMapsUrl;
       _cancellationPolicyController.text = exp.cancellationPolicy;
@@ -677,6 +693,13 @@ class _CreateEditItineraryScreenState extends State<CreateEditItineraryScreen> {
         );
       }
 
+      final basePrice = double.tryParse(_priceController.text) ?? 0.0;
+      final t1 = double.tryParse(_tier1PriceController.text) ?? (basePrice > 0 ? basePrice : 0.0);
+      final t2 = double.tryParse(_tier2PriceController.text);
+      final t3to6 = double.tryParse(_tier3To6PriceController.text);
+      final t6p = double.tryParse(_tier6PlusPriceController.text);
+      final effectivePrice = t1 > 0 ? t1 : basePrice;
+
       final expToSave = ExperienceModel(
         id: widget.experience?.id ?? '',
         title: _titleController.text.trim(),
@@ -691,7 +714,11 @@ class _CreateEditItineraryScreenState extends State<CreateEditItineraryScreen> {
         category: _selectedCategory,
         fitnessLevel: _selectedFitnessLevel,
         bestSeason: _selectedBestSeason,
-        price: double.tryParse(_priceController.text) ?? 0.0,
+        price: effectivePrice,
+        tier1PaxPrice: t1 > 0 ? t1 : effectivePrice,
+        tier2PaxPrice: t2,
+        tier3To6PaxPrice: t3to6,
+        tier6PlusPaxPrice: t6p,
         durationDays: _durationDays,
         durationNights: _durationNights,
         maxGroupSize: _maxGroupSize,
@@ -710,7 +737,7 @@ class _CreateEditItineraryScreenState extends State<CreateEditItineraryScreen> {
         status: 'draft',
       );
 
-      await _expRepo.saveItinerary(expToSave);
+      await _expRepo.saveItinerary(expToSave, targetStatus: 'draft');
 
       if (!mounted) return;
 
@@ -740,16 +767,6 @@ class _CreateEditItineraryScreenState extends State<CreateEditItineraryScreen> {
         (widget.experience!.status.toLowerCase() == 'approved' ||
          widget.experience!.status.toLowerCase() == 'published' ||
          widget.experience!.status.toLowerCase() == 'active');
-
-    if (isPublishedLocked) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Published itineraries are live and locked to protect existing bookings. Changes require admin approval.'),
-          backgroundColor: AppColors.brandRed,
-        ),
-      );
-      return;
-    }
 
     if (_titleController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -806,49 +823,61 @@ class _CreateEditItineraryScreenState extends State<CreateEditItineraryScreen> {
         );
       }
 
-      final expToSave = ExperienceModel(
-        id: widget.experience?.id ?? '',
-        title: _titleController.text.trim(),
-        description: _descController.text.trim(),
-        guideId: user.uid,
-        guideName: profile?.name ?? 'Local Guide',
-        guidePhone: profile?.phone ?? '',
-        guideExperienceYears: profile?.experienceYears ?? 2,
-        country: _countryController.text.trim().isNotEmpty ? _countryController.text.trim() : 'India',
-        state: _stateController.text.trim(),
-        city: _cityController.text.trim(),
-        category: _selectedCategory,
-        fitnessLevel: _selectedFitnessLevel,
-        bestSeason: _selectedBestSeason,
-        price: double.tryParse(_priceController.text) ?? 0.0,
-        durationDays: _durationDays,
-        durationNights: _durationNights,
-        maxGroupSize: _maxGroupSize,
-        meetingPoint: _meetingPointController.text.trim(),
-        meetingPointMapsUrl: _meetingPointMapsUrlController.text.trim(),
-        cancellationPolicy: _cancellationPolicyController.text.trim(),
-        termsAndConditions: _termsAndConditionsController.text.trim(),
-        permitsRequired: _permitsRequiredController.text.trim(),
-        pdfUrl: _pdfUrl,
-        pdfName: _pdfName.isNotEmpty ? _pdfName : (_pdfUrl.isNotEmpty ? 'Itinerary_Document.pdf' : ''),
-        images: _galleryImages,
-        thingsToCarry: _thingsToCarry,
-        inclusions: _inclusions,
-        exclusions: _exclusions,
-        days: _days,
-        status: 'pending',
-      );
+        final basePrice = double.tryParse(_priceController.text) ?? 0.0;
+        final t1 = double.tryParse(_tier1PriceController.text) ?? (basePrice > 0 ? basePrice : 0.0);
+        final t2 = double.tryParse(_tier2PriceController.text);
+        final t3to6 = double.tryParse(_tier3To6PriceController.text);
+        final t6p = double.tryParse(_tier6PlusPriceController.text);
+        final effectivePrice = t1 > 0 ? t1 : basePrice;
+        final targetStatus = isPublishedLocked ? widget.experience!.status : 'pending';
 
-      await _expRepo.saveItinerary(expToSave);
+        final expToSave = ExperienceModel(
+          id: widget.experience?.id ?? '',
+          title: _titleController.text.trim(),
+          description: _descController.text.trim(),
+          guideId: user.uid,
+          guideName: profile?.name ?? 'Local Guide',
+          guidePhone: profile?.phone ?? '',
+          guideExperienceYears: profile?.experienceYears ?? 2,
+          country: _countryController.text.trim().isNotEmpty ? _countryController.text.trim() : 'India',
+          state: _stateController.text.trim(),
+          city: _cityController.text.trim(),
+          category: _selectedCategory,
+          fitnessLevel: _selectedFitnessLevel,
+          bestSeason: _selectedBestSeason,
+          price: effectivePrice,
+          tier1PaxPrice: t1 > 0 ? t1 : effectivePrice,
+          tier2PaxPrice: t2,
+          tier3To6PaxPrice: t3to6,
+          tier6PlusPaxPrice: t6p,
+          durationDays: _durationDays,
+          durationNights: _durationNights,
+          maxGroupSize: _maxGroupSize,
+          meetingPoint: _meetingPointController.text.trim(),
+          meetingPointMapsUrl: _meetingPointMapsUrlController.text.trim(),
+          cancellationPolicy: _cancellationPolicyController.text.trim(),
+          termsAndConditions: _termsAndConditionsController.text.trim(),
+          permitsRequired: _permitsRequiredController.text.trim(),
+          pdfUrl: _pdfUrl,
+          pdfName: _pdfName.isNotEmpty ? _pdfName : (_pdfUrl.isNotEmpty ? 'Itinerary_Document.pdf' : ''),
+          images: _galleryImages,
+          thingsToCarry: _thingsToCarry,
+          inclusions: _inclusions,
+          exclusions: _exclusions,
+          days: _days,
+          status: targetStatus,
+        );
 
-      if (!mounted) return;
+        await _expRepo.saveItinerary(expToSave, targetStatus: targetStatus);
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Itinerary submitted to admin for approval!'),
-          backgroundColor: AppColors.brandGreen,
-        ),
-      );
+        if (!mounted) return;
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(isPublishedLocked ? 'Live itinerary updated successfully!' : 'Itinerary submitted to admin for approval!'),
+            backgroundColor: AppColors.brandGreen,
+          ),
+        );
 
       Navigator.of(context).pop();
     } catch (e) {
@@ -872,6 +901,10 @@ class _CreateEditItineraryScreenState extends State<CreateEditItineraryScreen> {
     _stateController.dispose();
     _cityController.dispose();
     _priceController.dispose();
+    _tier1PriceController.dispose();
+    _tier2PriceController.dispose();
+    _tier3To6PriceController.dispose();
+    _tier6PlusPriceController.dispose();
     _meetingPointController.dispose();
     _meetingPointMapsUrlController.dispose();
     _cancellationPolicyController.dispose();
@@ -919,7 +952,7 @@ class _CreateEditItineraryScreenState extends State<CreateEditItineraryScreen> {
             Expanded(
               child: Text(
                 isPublishedLocked
-                    ? 'THE LOCALS · VIEW ITINERARY'
+                    ? 'THE LOCALS · EDIT PUBLISHED ITINERARY'
                     : (widget.experience != null ? 'THE LOCALS · EDIT ITINERARY' : 'THE LOCALS · CREATE ITINERARY'),
                 style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, letterSpacing: 1.0, color: Colors.white),
                 overflow: TextOverflow.ellipsis,
@@ -928,57 +961,38 @@ class _CreateEditItineraryScreenState extends State<CreateEditItineraryScreen> {
           ],
         ),
         actions: [
-          if (isPublishedLocked)
-            Container(
-              margin: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: Colors.amber.shade900.withValues(alpha: 0.3),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: Colors.amber.shade300),
-              ),
-              child: const Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.lock, size: 13, color: Colors.amberAccent),
-                  SizedBox(width: 4),
-                  Text('LOCKED', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
-                ],
-              ),
-            )
-          else
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: TextButton.icon(
-                onPressed: _isSaving ? null : _handleSaveDraft,
-                icon: const Icon(Icons.bookmark_outline, size: 15, color: Colors.white),
-                label: const Text('Save Draft', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11)),
-                style: TextButton.styleFrom(
-                  backgroundColor: Colors.white.withValues(alpha: 0.15),
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                ),
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: TextButton.icon(
+              onPressed: _isSaving ? null : _handleSaveDraft,
+              icon: const Icon(Icons.bookmark_outline, size: 15, color: Colors.white),
+              label: const Text('Save Draft', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11)),
+              style: TextButton.styleFrom(
+                backgroundColor: Colors.white.withValues(alpha: 0.15),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
               ),
             ),
+          ),
         ],
       ),
       body: SafeArea(
         child: Column(
           children: [
-            // Published Lock Notice Banner
+            // Published Itinerary Notice Banner
             if (isPublishedLocked)
               Container(
                 width: double.infinity,
-                color: Colors.amber.shade100,
+                color: Colors.green.shade50,
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 child: Row(
                   children: [
-                    Icon(Icons.lock, size: 18, color: Colors.amber.shade900),
+                    Icon(Icons.check_circle, size: 18, color: Colors.green.shade800),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'This itinerary is published & active. To protect confirmed bookings, hosts cannot modify published itineraries directly. Contact admin support for changes.',
-                        style: TextStyle(color: Colors.amber.shade900, fontSize: 11.5, fontWeight: FontWeight.w600),
+                        'Editing Live Itinerary: Any updates you save will be immediately reflected on your live published listing.',
+                        style: TextStyle(color: Colors.green.shade900, fontSize: 11.5, fontWeight: FontWeight.w600),
                       ),
                     ),
                   ],
@@ -1017,131 +1031,85 @@ class _CreateEditItineraryScreenState extends State<CreateEditItineraryScreen> {
                   BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 8, offset: const Offset(0, -2))
                 ],
               ),
-              child: isPublishedLocked
-                  ? Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        if (_currentStep > 0)
-                          OutlinedButton.icon(
-                            onPressed: () => setState(() => _currentStep--),
-                            icon: const Icon(Icons.arrow_back_ios, size: 14),
-                            label: const Text('Back'),
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: navyBlue,
-                              side: const BorderSide(color: navyBlue),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                            ),
-                          )
-                        else
-                          const SizedBox(),
-                        if (_currentStep < 2)
-                          ElevatedButton.icon(
-                            onPressed: () => setState(() => _currentStep++),
-                            icon: const Text('Next Step', style: TextStyle(fontWeight: FontWeight.bold)),
-                            label: const Icon(Icons.arrow_forward_ios, size: 14),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: navyBlue,
-                              foregroundColor: Colors.white,
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                            ),
-                          )
-                        else
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                            decoration: BoxDecoration(
-                              color: Colors.grey.shade100,
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: Colors.grey.shade300),
-                            ),
-                            child: const Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(Icons.lock_outline, size: 14, color: AppColors.textMuted),
-                                SizedBox(width: 6),
-                                Text(
-                                  'Published & Locked (Read Only)',
-                                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5, color: AppColors.textMuted),
-                                ),
-                              ],
-                            ),
-                          ),
-                      ],
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  if (_currentStep > 0)
+                    OutlinedButton.icon(
+                      onPressed: () => setState(() => _currentStep--),
+                      icon: const Icon(Icons.arrow_back_ios, size: 14),
+                      label: const Text('Back'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: navyBlue,
+                        side: const BorderSide(color: navyBlue),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      ),
                     )
-                  : Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        if (_currentStep > 0)
-                          OutlinedButton.icon(
-                            onPressed: () => setState(() => _currentStep--),
-                            icon: const Icon(Icons.arrow_back_ios, size: 14),
-                            label: const Text('Back'),
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: navyBlue,
-                              side: const BorderSide(color: navyBlue),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                            ),
-                          )
-                        else
-                          const SizedBox(),
-                        
-                        Row(
-                          children: [
-                            OutlinedButton.icon(
-                              onPressed: _isSaving ? null : _handleSaveDraft,
-                              icon: const Icon(Icons.bookmark_outline, size: 14),
-                              label: const Text('Save Draft', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5)),
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: navyBlue,
-                                side: const BorderSide(color: navyBlue),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-
-                            if (_currentStep == 0)
-                              ElevatedButton.icon(
-                                onPressed: () => setState(() => _currentStep = 1),
-                                icon: const Text('Next', style: TextStyle(fontWeight: FontWeight.bold)),
-                                label: const Icon(Icons.arrow_forward_ios, size: 14),
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: navyBlue,
-                                  foregroundColor: Colors.white,
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                                ),
-                              )
-                            else if (_currentStep == 1)
-                              ElevatedButton.icon(
-                                onPressed: () => setState(() => _currentStep = 2),
-                                icon: const Text('Next', style: TextStyle(fontWeight: FontWeight.bold)),
-                                label: const Icon(Icons.arrow_forward_ios, size: 14),
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: navyBlue,
-                                  foregroundColor: Colors.white,
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                                ),
-                              )
-                            else
-                              ElevatedButton.icon(
-                                onPressed: _isSaving ? null : _handleSave,
-                                icon: _isSaving
-                                    ? const SizedBox(height: 14, width: 14, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                                    : const Icon(Icons.send_rounded, size: 15),
-                                label: Text(_isSaving ? 'Submitting...' : 'Submit to Admin', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppColors.brandGreen,
-                                  foregroundColor: Colors.white,
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                                ),
-                              ),
-                          ],
+                  else
+                    const SizedBox(),
+                  
+                  Row(
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: _isSaving ? null : _handleSaveDraft,
+                        icon: const Icon(Icons.bookmark_outline, size: 14),
+                        label: const Text('Save Draft', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5)),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: navyBlue,
+                          side: const BorderSide(color: navyBlue),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                         ),
-                      ],
-                    ),
+                      ),
+                      const SizedBox(width: 8),
+
+                      if (_currentStep == 0)
+                        ElevatedButton.icon(
+                          onPressed: () => setState(() => _currentStep = 1),
+                          icon: const Text('Next', style: TextStyle(fontWeight: FontWeight.bold)),
+                          label: const Icon(Icons.arrow_forward_ios, size: 14),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: navyBlue,
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                          ),
+                        )
+                      else if (_currentStep == 1)
+                        ElevatedButton.icon(
+                          onPressed: () => setState(() => _currentStep = 2),
+                          icon: const Text('Next', style: TextStyle(fontWeight: FontWeight.bold)),
+                          label: const Icon(Icons.arrow_forward_ios, size: 14),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: navyBlue,
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                          ),
+                        )
+                      else
+                        ElevatedButton.icon(
+                          onPressed: _isSaving ? null : _handleSave,
+                          icon: _isSaving
+                              ? const SizedBox(height: 14, width: 14, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                              : const Icon(Icons.send_rounded, size: 15),
+                          label: Text(
+                            _isSaving 
+                                ? 'Saving...' 
+                                : (isPublishedLocked ? 'Update Live Itinerary' : 'Submit to Admin'), 
+                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.brandGreen,
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -1416,6 +1384,77 @@ class _CreateEditItineraryScreenState extends State<CreateEditItineraryScreen> {
                     ),
                   ),
                 ],
+              ),
+              const SizedBox(height: 14),
+              // Tiered Package Pricing (Item 6)
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: softPageBg,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: Colors.black12),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Package Pricing Options (₹ / Person)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: navyBlue)),
+                    const SizedBox(height: 4),
+                    const Text('Custom per-person pricing tiers for different group sizes:', style: TextStyle(fontSize: 11, color: AppColors.textMuted)),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _buildTextField(
+                            controller: _tier1PriceController,
+                            label: '1 Pax (Solo)',
+                            hint: _priceController.text.isNotEmpty ? _priceController.text : '6000',
+                            icon: Icons.person,
+                            keyboardType: TextInputType.number,
+                            onChanged: (v) {
+                              if (_priceController.text.isEmpty || _priceController.text == _tier1PriceController.text) {
+                                _priceController.text = v;
+                              }
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: _buildTextField(
+                            controller: _tier2PriceController,
+                            label: '2 Pax (Couple)',
+                            hint: '5500',
+                            icon: Icons.group,
+                            keyboardType: TextInputType.number,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _buildTextField(
+                            controller: _tier3To6PriceController,
+                            label: '3–6 Pax (Small Group)',
+                            hint: '4800',
+                            icon: Icons.groups,
+                            keyboardType: TextInputType.number,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: _buildTextField(
+                            controller: _tier6PlusPriceController,
+                            label: '6+ Pax (Large Group)',
+                            hint: '4200',
+                            icon: Icons.groups_3,
+                            keyboardType: TextInputType.number,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: 14),
               Row(
@@ -2299,6 +2338,68 @@ class _CreateEditItineraryScreenState extends State<CreateEditItineraryScreen> {
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                   ),
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        const SizedBox(height: 16),
+
+        // Cancellation Policy & Host Terms (Item 2)
+        _buildCardContainer(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildSectionHeader('Cancellation Policy & Host Terms (200–300 words)', Icons.policy_outlined),
+              const SizedBox(height: 6),
+              const Text(
+                'Specify your custom cancellation timeline, refund percentages, and terms for this itinerary.',
+                style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+              ),
+              const SizedBox(height: 12),
+              // Quick Templates Row
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  ActionChip(
+                    label: const Text('Standard (7-Day)', style: TextStyle(fontSize: 11)),
+                    onPressed: () {
+                      _cancellationPolicyController.text =
+                          'Cancellation & Refund Policy:\n1. Cancellations made 7 or more days prior to experience start date will receive a 100% full refund.\n2. Cancellations made between 3 to 6 days prior to the trip date will be eligible for a 50% refund or rescheduled within 6 months.\n3. Cancellations within 48 hours of departure are non-refundable as homestays, porters, and trail logistics are already committed.\n4. Weather & Safety: In case of extreme weather or road closures, alternative dates or full travel credit vouchers will be issued.';
+                    },
+                  ),
+                  ActionChip(
+                    label: const Text('Strict (High Altitude)', style: TextStyle(fontSize: 11)),
+                    onPressed: () {
+                      _cancellationPolicyController.text =
+                          'Expedition Terms & Strict Cancellation:\n1. Full refund available if cancelled up to 14 days before trek start date (10% admin fee applies).\n2. 50% refund for cancellations between 7 and 13 days prior to departure.\n3. Non-refundable within 7 days due to advance permits, high-altitude rations, and guides committed.\n4. Travellers must possess valid personal medical insurance covering emergency evacuation.';
+                    },
+                  ),
+                  ActionChip(
+                    label: const Text('Flexible (48-Hour)', style: TextStyle(fontSize: 11)),
+                    onPressed: () {
+                      _cancellationPolicyController.text =
+                          'Flexible Experience Policy:\n1. Cancel up to 48 hours before start time for a 100% full refund.\n2. Cancellations within 48 hours receive 50% refund or free date change.\n3. Children below 6 join free.\n4. Local customs and homestay etiquettes must be respected by all guests.';
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: _cancellationPolicyController,
+                maxLines: 6,
+                style: const TextStyle(fontSize: 13, height: 1.4),
+                decoration: InputDecoration(
+                  hintText: 'Enter your custom cancellation policy, refund terms, and requirements (200–300 words recommended)...',
+                  hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+                  filled: true,
+                  fillColor: Colors.white,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Colors.black12)),
+                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Colors.black12)),
+                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: cyanAccent, width: 1.5)),
+                  contentPadding: const EdgeInsets.all(12),
                 ),
               ),
             ],

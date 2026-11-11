@@ -67,6 +67,7 @@ class _GuideOnboardingScreenState extends State<GuideOnboardingScreen> {
   bool _isSendingOtp = false;
 
   // Step 1 Controllers & Cascading Geography (Requirements 11 & 12)
+  String _hostType = 'individual'; // 'individual' or 'organisation'
   String _selectedCountry = 'India';
   String _selectedBirthState = 'Uttarakhand';
   String _selectedOperatingState = 'Uttarakhand';
@@ -363,6 +364,7 @@ class _GuideOnboardingScreenState extends State<GuideOnboardingScreen> {
 
       final data = <String, dynamic>{
         'name': _nameController.text.trim(),
+        'hostType': _hostType,
         'country': _selectedCountry,
         'phone': _phoneController.text.trim(),
         'birthState': _selectedBirthState,
@@ -700,6 +702,80 @@ class _GuideOnboardingScreenState extends State<GuideOnboardingScreen> {
         const SizedBox(height: 6),
         const Text('Specify your native homeland, primary operating state, and base town.', style: TextStyle(fontSize: 12, color: AppColors.textMuted)),
         const SizedBox(height: 24),
+
+        // Host Category / Type (Item 5)
+        const Text('Host Category / Entity Type', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.textMain)),
+        const SizedBox(height: 6),
+        Row(
+          children: [
+            Expanded(
+              child: InkWell(
+                onTap: () => setState(() => _hostType = 'individual'),
+                borderRadius: BorderRadius.circular(10),
+                child: Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: _hostType == 'individual' ? AppColors.brandGreen.withValues(alpha: 0.1) : Colors.white,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: _hostType == 'individual' ? AppColors.brandGreen : Colors.black26,
+                      width: _hostType == 'individual' ? 2 : 1,
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Individual Host',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 13,
+                          color: _hostType == 'individual' ? AppColors.brandGreen : AppColors.textMain,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      const Text('Independent local guide', style: TextStyle(fontSize: 10, color: AppColors.textMuted)),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: InkWell(
+                onTap: () => setState(() => _hostType = 'organisation'),
+                borderRadius: BorderRadius.circular(10),
+                child: Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: _hostType == 'organisation' ? AppColors.brandGreen.withValues(alpha: 0.1) : Colors.white,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: _hostType == 'organisation' ? AppColors.brandGreen : Colors.black26,
+                      width: _hostType == 'organisation' ? 2 : 1,
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Organisation',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 13,
+                          color: _hostType == 'organisation' ? AppColors.brandGreen : AppColors.textMain,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      const Text('Agency or local collective', style: TextStyle(fontSize: 10, color: AppColors.textMuted)),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
 
         // 1. Country Dropdown (Requirement 11)
         const Text('Country / Homeland', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.textMain)),

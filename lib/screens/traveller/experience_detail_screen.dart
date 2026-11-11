@@ -219,7 +219,45 @@ class _ExperienceDetailScreenState extends State<ExperienceDetailScreen> {
                       _StatChip(icon: Icons.group, label: 'Max ${exp.maxGroupSize} People'),
                     ],
                   ).staggeredEntrance(index: 4),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 14),
+
+                  // Tiered Package Rates (Item 6)
+                  Card(
+                    elevation: 0,
+                    color: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      side: BorderSide(color: Colors.grey.shade200),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Row(
+                            children: [
+                              Icon(Icons.payments_outlined, size: 16, color: AppColors.travellerForestDark),
+                              SizedBox(width: 6),
+                              Text('Group Size Rates (₹ / Person)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppColors.travellerForestDark)),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              _TierRatePill(label: '1 Pax (Solo)', price: exp.getPriceForGuests(1)),
+                              const SizedBox(width: 6),
+                              _TierRatePill(label: '2 Pax', price: exp.getPriceForGuests(2)),
+                              const SizedBox(width: 6),
+                              _TierRatePill(label: '3–6 Pax', price: exp.getPriceForGuests(4)),
+                              const SizedBox(width: 6),
+                              _TierRatePill(label: '6+ Pax', price: exp.getPriceForGuests(8)),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
 
                   // Overview Description
                   const Text('Overview', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.travellerForestDark)),
@@ -428,6 +466,31 @@ class _ExperienceDetailScreenState extends State<ExperienceDetailScreen> {
                     ),
                     const SizedBox(height: 24),
                   ],
+
+                  // Cancellation Policy & Host Terms (Item 2)
+                  const Text('Cancellation Policy & Host Terms', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.travellerForestDark)),
+                  const SizedBox(height: 12),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(14.0),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Icon(Icons.shield_outlined, size: 20, color: AppColors.travellerForestDark),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              exp.cancellationPolicy.isNotEmpty 
+                                  ? exp.cancellationPolicy 
+                                  : 'Standard Cancellation Policy:\n• Full refund up to 7 days before experience start date.\n• 50% refund between 3 to 6 days prior to departure.\n• Non-refundable within 48 hours as local logistics and stays are committed.\n• Weather and safety: In case of extreme road or trail closures, alternative dates or full travel credit vouchers will be provided.',
+                              style: const TextStyle(fontSize: 13, height: 1.5, color: AppColors.textMain),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
 
                   // Terms & Conditions
                   if (exp.termsAndConditions.isNotEmpty) ...[
@@ -795,6 +858,34 @@ class _ReviewsSection extends StatelessWidget {
           }).toList(),
         );
       },
+    );
+  }
+}
+
+class _TierRatePill extends StatelessWidget {
+  final String label;
+  final double price;
+
+  const _TierRatePill({required this.label, required this.price});
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+        decoration: BoxDecoration(
+          color: AppColors.bgLight,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: Colors.grey.shade300),
+        ),
+        child: Column(
+          children: [
+            Text(label, style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w600, color: Colors.grey.shade600), textAlign: TextAlign.center),
+            const SizedBox(height: 2),
+            Text('₹${price.toInt()}', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: AppColors.travellerForestDark)),
+          ],
+        ),
+      ),
     );
   }
 }

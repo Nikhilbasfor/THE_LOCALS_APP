@@ -29,7 +29,8 @@ class _BookingScreenState extends State<BookingScreen> {
 
   ExperienceModel get exp => widget.experience;
 
-  double get totalPrice => exp.price * _travelersCount;
+  double get pricePerPerson => exp.getPriceForGuests(_travelersCount);
+  double get totalPrice => pricePerPerson * _travelersCount;
 
   Future<void> _handleConfirmBooking() async {
     final user = _authRepo.currentUser;
@@ -289,7 +290,7 @@ class _BookingScreenState extends State<BookingScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('₹${exp.price.toInt()} × $_travelersCount Travelers', style: const TextStyle(fontSize: 13, color: AppColors.textMain)),
+                          Text('₹${pricePerPerson.toInt()} × $_travelersCount Travelers', style: const TextStyle(fontSize: 13, color: AppColors.textMain)),
                           Text('₹${totalPrice.toInt()}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
                         ],
                       ),

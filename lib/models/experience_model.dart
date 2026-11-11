@@ -215,6 +215,10 @@ class ExperienceModel {
   final String status; // "pending", "approved", "rejected", "changes_requested"
   final String rejectionReason;
   final int createdAt;
+  final double? tier1PaxPrice;
+  final double? tier2PaxPrice;
+  final double? tier3To6PaxPrice;
+  final double? tier6PlusPaxPrice;
 
   ExperienceModel({
     this.id = '',
@@ -253,8 +257,19 @@ class ExperienceModel {
     this.days = const [],
     this.status = 'pending',
     this.rejectionReason = '',
+    this.tier1PaxPrice,
+    this.tier2PaxPrice,
+    this.tier3To6PaxPrice,
+    this.tier6PlusPaxPrice,
     int? createdAt,
   }) : createdAt = createdAt ?? DateTime.now().millisecondsSinceEpoch;
+
+  double getPriceForGuests(int guests) {
+    if (guests <= 1) return tier1PaxPrice ?? price;
+    if (guests == 2) return tier2PaxPrice ?? tier1PaxPrice ?? price;
+    if (guests <= 6) return tier3To6PaxPrice ?? tier2PaxPrice ?? tier1PaxPrice ?? price;
+    return tier6PlusPaxPrice ?? tier3To6PaxPrice ?? tier2PaxPrice ?? price;
+  }
 
   factory ExperienceModel.fromMap(Map<String, dynamic> map, String docId) {
     // 1. Status normalization
@@ -321,6 +336,8 @@ class ExperienceModel {
     }
     if (dDays <= 0) dDays = 1;
 
+    final pTiers = map['pricingTiers'] is Map ? Map<String, dynamic>.from(map['pricingTiers']) : null;
+
     return ExperienceModel(
       id: docId.isNotEmpty ? docId : (map['id'] ?? ''),
       title: map['title'] ?? map['name'] ?? '',
@@ -336,6 +353,10 @@ class ExperienceModel {
       city: map['city'] ?? map['location'] ?? '',
       category: map['category'] ?? map['type'] ?? 'Trekking',
       price: (map['price'] as num?)?.toDouble() ?? (map['cost'] as num?)?.toDouble() ?? (map['rate'] as num?)?.toDouble() ?? 0.0,
+      tier1PaxPrice: (pTiers?['tier1Pax'] as num?)?.toDouble() ?? (map['price'] as num?)?.toDouble(),
+      tier2PaxPrice: (pTiers?['tier2Pax'] as num?)?.toDouble(),
+      tier3To6PaxPrice: (pTiers?['tier3To6Pax'] as num?)?.toDouble(),
+      tier6PlusPaxPrice: (pTiers?['tier6PlusPax'] as num?)?.toDouble(),
       durationDays: dDays,
       durationNights: (map['durationNights'] as num?)?.toInt() ?? (dDays > 1 ? dDays - 1 : 0),
       maxGroupSize: (map['maxGroupSize'] as num?)?.toInt() ?? 10,
@@ -379,6 +400,12 @@ class ExperienceModel {
       'city': city,
       'category': category,
       'price': price,
+      'pricingTiers': {
+        'tier1Pax': tier1PaxPrice ?? price,
+        'tier2Pax': tier2PaxPrice ?? tier1PaxPrice ?? price,
+        'tier3To6Pax': tier3To6PaxPrice ?? tier2PaxPrice ?? tier1PaxPrice ?? price,
+        'tier6PlusPax': tier6PlusPaxPrice ?? tier3To6PaxPrice ?? tier2PaxPrice ?? tier1PaxPrice ?? price,
+      },
       'durationDays': durationDays,
       'durationNights': durationNights,
       'maxGroupSize': maxGroupSize,

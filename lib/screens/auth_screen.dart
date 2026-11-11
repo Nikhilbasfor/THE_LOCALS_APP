@@ -31,6 +31,7 @@ class _AuthScreenState extends State<AuthScreen> {
   String _selectedState = 'Uttarakhand';
   String _selectedCity = 'Dehradun';
   bool _isCustomCity = false;
+  String _hostType = 'individual';
 
   int _experienceYears = 2;
   bool _isLoading = false;
@@ -431,6 +432,83 @@ class _AuthScreenState extends State<AuthScreen> {
                 const SizedBox(height: 16),
 
                 if (isGuide) ...[
+                  // Host Type Option (Item 5)
+                  const Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text('Host Category / Type', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: InkWell(
+                          onTap: () => setState(() => _hostType = 'individual'),
+                          borderRadius: BorderRadius.circular(10),
+                          child: Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: _hostType == 'individual' ? AppColors.brandGreen.withValues(alpha: 0.1) : Colors.white,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: _hostType == 'individual' ? AppColors.brandGreen : Colors.black26,
+                                width: _hostType == 'individual' ? 2 : 1,
+                              ),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Individual Host',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 13,
+                                    color: _hostType == 'individual' ? AppColors.brandGreen : AppColors.textMain,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                const Text('Independent guide', style: TextStyle(fontSize: 10, color: AppColors.textMuted)),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: InkWell(
+                          onTap: () => setState(() => _hostType = 'organisation'),
+                          borderRadius: BorderRadius.circular(10),
+                          child: Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: _hostType == 'organisation' ? AppColors.brandGreen.withValues(alpha: 0.1) : Colors.white,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: _hostType == 'organisation' ? AppColors.brandGreen : Colors.black26,
+                                width: _hostType == 'organisation' ? 2 : 1,
+                              ),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Organisation',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 13,
+                                    color: _hostType == 'organisation' ? AppColors.brandGreen : AppColors.textMain,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                const Text('Agency or collective', style: TextStyle(fontSize: 10, color: AppColors.textMuted)),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+
                   Row(
                     children: [
                       const Text('Guiding Experience (years):', style: TextStyle(fontSize: 14)),

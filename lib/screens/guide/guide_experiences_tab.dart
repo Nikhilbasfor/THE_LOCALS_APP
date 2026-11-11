@@ -232,53 +232,60 @@ class _ItineraryList extends StatelessWidget {
                         );
                       },
                     ),
-                    const SizedBox(width: 8),
-                    if (exp.status.toLowerCase().trim() == 'approved' ||
-                        exp.status.toLowerCase().trim() == 'published' ||
-                        exp.status.toLowerCase().trim() == 'active')
-                      OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: Colors.grey.shade600,
-                          side: BorderSide(color: Colors.grey.shade400),
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                        ),
-                        icon: const Icon(Icons.lock_outline, size: 14),
-                        label: const Text('Published (Locked)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-                        onPressed: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Published itineraries are live and locked to protect confirmed traveller bookings. Contact admin support to request changes.'),
-                              backgroundColor: AppColors.headerNavy,
-                            ),
-                          );
-                        },
-                      )
-                    else
-                      ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: hasFeedback
-                              ? Colors.amber.shade800
-                              : (exp.status.toLowerCase().trim() == 'draft' ? Colors.blue.shade700 : AppColors.headerNavy),
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                        ),
-                        icon: Icon(exp.status.toLowerCase().trim() == 'draft' ? Icons.edit_note : Icons.edit, size: 16),
-                        label: Text(
-                          hasFeedback
-                              ? 'Edit & Resubmit'
-                              : (exp.status.toLowerCase().trim() == 'draft' ? 'Continue Draft' : 'Edit Submission'),
-                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-                        ),
-                        onPressed: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => CreateEditItineraryScreen(experience: exp),
-                            ),
-                          );
-                        },
+                    const SizedBox(width: 4),
+                    // Duplicate Button (Item 7)
+                    TextButton.icon(
+                      icon: const Icon(Icons.copy, size: 15, color: Colors.teal),
+                      label: const Text('Duplicate', style: TextStyle(color: Colors.teal, fontSize: 12, fontWeight: FontWeight.bold)),
+                      onPressed: () async {
+                        try {
+                          final newId = await ExperienceRepository().duplicateItinerary(exp);
+                          final duplicated = await ExperienceRepository().getExperienceById(newId);
+                          if (context.mounted && duplicated != null) {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => CreateEditItineraryScreen(experience: duplicated),
+                              ),
+                            );
+                          }
+                        } catch (e) {
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('Failed to duplicate: $e')),
+                            );
+                          }
+                        }
+                      },
+                    ),
+                    const SizedBox(width: 4),
+                    ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: hasFeedback
+                            ? Colors.amber.shade800
+                            : (exp.status.toLowerCase().trim() == 'draft' ? Colors.blue.shade700 : AppColors.headerNavy),
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                       ),
+                      icon: Icon(exp.status.toLowerCase().trim() == 'draft' ? Icons.edit_note : Icons.edit, size: 16),
+                      label: Text(
+                        (exp.status.toLowerCase().trim() == 'approved' ||
+                                exp.status.toLowerCase().trim() == 'published' ||
+                                exp.status.toLowerCase().trim() == 'active')
+                            ? 'Edit Itinerary'
+                            : (hasFeedback
+                                ? 'Edit & Resubmit'
+                                : (exp.status.toLowerCase().trim() == 'draft' ? 'Continue Draft' : 'Edit Submission')),
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                      ),
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => CreateEditItineraryScreen(experience: exp),
+                          ),
+                        );
+                      },
+                    ),
                   ],
                 ),
               ],

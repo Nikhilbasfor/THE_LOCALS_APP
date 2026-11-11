@@ -132,21 +132,43 @@ class ExperienceRepository {
   }
 
   // Create or Update Itinerary
-  Future<String> saveItinerary(ExperienceModel experience) async {
+  Future<String> saveItinerary(ExperienceModel experience, {String? targetStatus}) async {
     final docRef = experience.id.isNotEmpty
         ? _firestore.collection('itineraries').doc(experience.id)
         : _firestore.collection('itineraries').doc();
 
     final data = experience.toMap();
     data['id'] = docRef.id;
-    data['status'] = 'pending'; // Reset to pending for admin approval
-    data['itineraryStatus'] = 'pending';
-    data['itineraryVerified'] = false;
+    final status = targetStatus ?? (experience.status.isNotEmpty ? experience.status : 'pending');
+    data['status'] = status;
+    data['itineraryStatus'] = status;
+    if (status == 'approved') {
+      data['itineraryVerified'] = true;
+    } else {
+      data['itineraryVerified'] = false;
+    }
     data['itineraryRejectionReason'] = FieldValue.delete();
     data['rejectionReason'] = FieldValue.delete();
     data['feedback'] = FieldValue.delete();
 
     await docRef.set(data, SetOptions(merge: true));
+    return docRef.id;
+  }
+
+  // Duplicate an itinerary as a new draft (Item 7)
+  Future<String> duplicateItinerary(ExperienceModel original) async {
+    final docRef = _firestore.collection('itineraries').doc();
+    final data = original.toMap();
+    data['id'] = docRef.id;
+    data['title'] = '${original.title} (Copy)';
+    data['status'] = 'draft';
+    data['itineraryStatus'] = 'draft';
+    data['itineraryVerified'] = false;
+    data['rejectionReason'] = '';
+    data['itineraryRejectionReason'] = '';
+    data['createdAt'] = DateTime.now().millisecondsSinceEpoch;
+
+    await docRef.set(data);
     return docRef.id;
   }
 
