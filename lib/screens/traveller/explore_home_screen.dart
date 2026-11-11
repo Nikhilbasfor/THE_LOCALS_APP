@@ -26,6 +26,34 @@ const List<String> exploreCategories = [
   'Wellness',
 ];
 
+final List<String> defaultWorldCountries = [
+  'All Countries',
+  'India', 'Nepal', 'Bhutan', 'Sri Lanka', 'Thailand', 'Indonesia', 'Vietnam', 'Japan',
+  'Maldives', 'Malaysia', 'Singapore', 'Philippines', 'United Arab Emirates', 'Oman', 'Turkey',
+  'Georgia', 'Armenia', 'Kyrgyzstan', 'Kazakhstan', 'Uzbekistan', 'Switzerland', 'Austria',
+  'France', 'Italy', 'Spain', 'Portugal', 'Germany', 'United Kingdom', 'Ireland', 'Norway',
+  'Sweden', 'Finland', 'Iceland', 'Greece', 'Croatia', 'United States', 'Canada', 'Australia',
+  'New Zealand', 'Peru', 'South Africa', 'Kenya', 'Tanzania', 'Egypt', 'Morocco'
+];
+
+final Map<String, List<String>> defaultStatesByCountry = {
+  'India': [
+    'All States', 'Uttarakhand', 'Himachal Pradesh', 'Ladakh', 'Jammu & Kashmir', 'Sikkim',
+    'Arunachal Pradesh', 'Meghalaya', 'Assam', 'Nagaland', 'Manipur', 'Mizoram', 'Tripura',
+    'Kerala', 'Goa', 'Rajasthan', 'Maharashtra', 'Karnataka', 'Tamil Nadu', 'West Bengal'
+  ],
+  'Nepal': [
+    'All Regions', 'Everest Region (Solukhumbu)', 'Annapurna Region (Kaski)', 'Langtang Region',
+    'Mustang', 'Manaslu', 'Bagmati (Kathmandu)', 'Gandaki (Pokhara)'
+  ],
+  'Bhutan': [
+    'All Regions', 'Paro Valley', 'Thimphu', 'Punakha', 'Bumthang', 'Haa Valley'
+  ],
+  'Sri Lanka': [
+    'All Regions', 'Central Highlands (Ella)', 'Southern Coast (Galle)', 'Cultural Triangle'
+  ],
+};
+
 const List<String> popularDestinations = [
   'All',
   'Nepal',
@@ -51,11 +79,24 @@ class _ExploreHomeScreenState extends State<ExploreHomeScreen> {
   final ExperienceRepository _expRepo = ExperienceRepository();
   final TextEditingController _searchController = TextEditingController();
 
+  String _selectedCountry = 'All';
   String _selectedCategory = 'All';
   String _selectedState = 'All';
   String _selectedDestination = 'All';
   double _maxPrice = 500000;
   bool _filterDrawerOpen = false;
+
+  late List<String> _countriesList;
+  late List<String> _categoriesList;
+  late Map<String, List<String>> _statesMap;
+
+  @override
+  void initState() {
+    super.initState();
+    _countriesList = List.from(defaultWorldCountries);
+    _categoriesList = List.from(exploreCategories);
+    _statesMap = Map.from(defaultStatesByCountry);
+  }
 
   int get _activeFiltersCount {
     int count = 0;
@@ -75,6 +116,128 @@ class _ExploreHomeScreenState extends State<ExploreHomeScreen> {
       _searchController.clear();
       _filterDrawerOpen = false;
     });
+  }
+
+  void _showSearchAddPicker({
+    required String title,
+    required List<String> items,
+    required String selectedItem,
+    required Function(String) onSelect,
+    required Function(String) onAddCustom,
+  }) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        String query = '';
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            final filtered = items.where((it) => it.toLowerCase().contains(query.toLowerCase())).toList();
+            final isExact = items.any((it) => it.toLowerCase() == query.trim().toLowerCase());
+
+            return Container(
+              height: MediaQuery.of(context).size.height * 0.65,
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.of(context).viewInsets.bottom,
+              ),
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+              ),
+              child: Column(
+                children: [
+                  Container(
+                    margin: const EdgeInsets.symmetric(vertical: 10),
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(2)),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: AppColors.textMain)),
+                        IconButton(
+                          icon: const Icon(Icons.close, size: 20),
+                          onPressed: () => Navigator.of(ctx).pop(),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    child: TextField(
+                      autofocus: false,
+                      onChanged: (val) => setSheetState(() => query = val),
+                      decoration: InputDecoration(
+                        hintText: 'Search or type new...',
+                        prefixIcon: const Icon(Icons.search, size: 18),
+                        filled: true,
+                        fillColor: Colors.grey.shade100,
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                      ),
+                    ),
+                  ),
+                  if (query.trim().isNotEmpty && !isExact)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                      child: InkWell(
+                        onTap: () {
+                          final newCustom = query.trim();
+                          onAddCustom(newCustom);
+                          onSelect(newCustom);
+                          Navigator.of(ctx).pop();
+                        },
+                        borderRadius: BorderRadius.circular(10),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFECFDF5),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: const Color(0xFFA7F3D0)),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.add_circle, color: Color(0xFF059669), size: 18),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  '+ Add & save "$query" for future use',
+                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5, color: Color(0xFF065F46)),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  Expanded(
+                    child: ListView.builder(
+                      itemCount: filtered.length,
+                      itemBuilder: (context, idx) {
+                        final item = filtered[idx];
+                        final isSel = item == selectedItem;
+                        return ListTile(
+                          title: Text(item, style: TextStyle(fontWeight: isSel ? FontWeight.bold : FontWeight.normal, fontSize: 13.5)),
+                          trailing: isSel ? const Icon(Icons.check, color: Color(0xFF059669), size: 18) : null,
+                          onTap: () {
+                            onSelect(item);
+                            Navigator.of(ctx).pop();
+                          },
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
   }
 
   void _showHostTripDialog() {
@@ -519,7 +682,7 @@ class _ExploreHomeScreenState extends State<ExploreHomeScreen> {
                     ],
 
                     const SizedBox(height: 12),
-                    // POPULAR DESTINATIONS (Change 3)
+                    // POPULAR DESTINATIONS: Country + State + Quick Pills
                     Row(
                       children: const [
                         Text(
@@ -535,48 +698,153 @@ class _ExploreHomeScreenState extends State<ExploreHomeScreen> {
                     ),
                     const SizedBox(height: 6),
                     SizedBox(
-                      height: 32,
-                      child: ListView.separated(
+                      height: 34,
+                      child: ListView(
                         scrollDirection: Axis.horizontal,
                         physics: bespokeBouncingScrollPhysics,
-                        itemCount: popularDestinations.length,
-                        separatorBuilder: (context, index) => const SizedBox(width: 6),
-                        itemBuilder: (context, idx) {
-                          final dest = popularDestinations[idx];
-                          final isSel = _selectedDestination == dest;
-                          return SpringTapFeedback(
-                            scaleDown: 0.94,
+                        children: [
+                          // 1. Country Picker Pill (Search & Add)
+                          GestureDetector(
                             onTap: () {
-                              setState(() {
-                                _selectedDestination = dest;
-                                _selectedState = dest;
-                              });
+                              _showSearchAddPicker(
+                                title: 'Select or Add Country',
+                                items: _countriesList,
+                                selectedItem: _selectedCountry == 'All' ? 'All Countries' : _selectedCountry,
+                                onSelect: (val) {
+                                  setState(() {
+                                    _selectedCountry = (val == 'All Countries') ? 'All' : val;
+                                    _selectedState = 'All';
+                                  });
+                                },
+                                onAddCustom: (newCountry) {
+                                  setState(() {
+                                    if (!_countriesList.contains(newCountry)) {
+                                      _countriesList.insert(1, newCountry);
+                                    }
+                                  });
+                                },
+                              );
                             },
                             child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                              margin: const EdgeInsets.only(right: 6),
                               decoration: BoxDecoration(
-                                color: isSel ? AppColors.travellerSoftMint : Colors.white.withValues(alpha: 0.14),
-                                borderRadius: BorderRadius.circular(20),
-                                border: Border.all(
-                                  color: isSel ? AppColors.travellerSoftMint : Colors.white.withValues(alpha: 0.25),
-                                ),
+                                color: _selectedCountry != 'All' ? AppColors.travellerSoftMint : Colors.white,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(color: Colors.white.withValues(alpha: 0.4)),
                               ),
-                              child: Text(
-                                dest,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
-                                  color: isSel ? AppColors.travellerForestDark : Colors.white,
-                                ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.public, size: 14, color: _selectedCountry != 'All' ? AppColors.travellerForestDark : AppColors.textMain),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    _selectedCountry == 'All' ? 'Country' : _selectedCountry,
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                      color: _selectedCountry != 'All' ? AppColors.travellerForestDark : AppColors.textMain,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 2),
+                                  const Icon(Icons.keyboard_arrow_down, size: 14, color: AppColors.textMuted),
+                                ],
                               ),
                             ),
-                          );
-                        },
+                          ),
+
+                          // 2. State Picker Pill (Search & Add following Country)
+                          GestureDetector(
+                            onTap: () {
+                              final list = _statesMap[_selectedCountry] ?? _statesMap['India'] ?? [];
+                              _showSearchAddPicker(
+                                title: 'Select or Add State / Region',
+                                items: ['All States', ...list],
+                                selectedItem: _selectedState == 'All' ? 'All States' : _selectedState,
+                                onSelect: (val) {
+                                  setState(() {
+                                    _selectedState = (val == 'All States' || val == 'All Regions') ? 'All' : val;
+                                  });
+                                },
+                                onAddCustom: (newState) {
+                                  setState(() {
+                                    final currentList = _statesMap[_selectedCountry] ?? [];
+                                    if (!currentList.contains(newState)) {
+                                      currentList.insert(0, newState);
+                                      _statesMap[_selectedCountry] = currentList;
+                                    }
+                                  });
+                                },
+                              );
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                              margin: const EdgeInsets.only(right: 6),
+                              decoration: BoxDecoration(
+                                color: _selectedState != 'All' ? AppColors.travellerSoftMint : Colors.white,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(color: Colors.white.withValues(alpha: 0.4)),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.location_on, size: 14, color: _selectedState != 'All' ? AppColors.travellerForestDark : AppColors.textMain),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    _selectedState == 'All' ? 'State' : _selectedState,
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                      color: _selectedState != 'All' ? AppColors.travellerForestDark : AppColors.textMain,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 2),
+                                  const Icon(Icons.keyboard_arrow_down, size: 14, color: AppColors.textMuted),
+                                ],
+                              ),
+                            ),
+                          ),
+
+                          // Quick Destination Pills
+                          ...popularDestinations.map((dest) {
+                            final isSel = _selectedDestination == dest;
+                            return Padding(
+                              padding: const EdgeInsets.only(right: 6),
+                              child: SpringTapFeedback(
+                                scaleDown: 0.94,
+                                onTap: () {
+                                  setState(() {
+                                    _selectedDestination = dest;
+                                    _selectedState = dest;
+                                  });
+                                },
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                  decoration: BoxDecoration(
+                                    color: isSel ? AppColors.travellerSoftMint : Colors.white.withValues(alpha: 0.14),
+                                    borderRadius: BorderRadius.circular(20),
+                                    border: Border.all(
+                                      color: isSel ? AppColors.travellerSoftMint : Colors.white.withValues(alpha: 0.25),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    dest,
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                      color: isSel ? AppColors.travellerForestDark : Colors.white,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            );
+                          }),
+                        ],
                       ),
                     ),
                     const SizedBox(height: 10),
 
-                    // CATEGORY Dropdown Menu (Change 3)
+                    // CATEGORY Section with Search & Add
                     Row(
                       children: [
                         const Text(
@@ -589,44 +857,48 @@ class _ExploreHomeScreenState extends State<ExploreHomeScreen> {
                           ),
                         ),
                         const SizedBox(width: 8),
-                        Container(
-                          height: 32,
-                          padding: const EdgeInsets.symmetric(horizontal: 10),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: Colors.white.withValues(alpha: 0.4)),
-                          ),
-                          child: DropdownButtonHideUnderline(
-                            child: DropdownButton<String>(
-                              value: _selectedCategory,
-                              icon: const Icon(Icons.keyboard_arrow_down, size: 16, color: AppColors.travellerForestDark),
-                              isDense: true,
-                              style: const TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.travellerForestDark,
-                              ),
-                              dropdownColor: Colors.white,
-                              borderRadius: BorderRadius.circular(12),
-                              items: exploreCategories.map((cat) {
-                                return DropdownMenuItem<String>(
-                                  value: cat,
-                                  child: Text(
-                                    cat == 'All' ? 'All Categories' : cat,
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                      color: AppColors.textMain,
-                                    ),
-                                  ),
-                                );
-                              }).toList(),
-                              onChanged: (newCat) {
-                                if (newCat != null) {
-                                  setState(() => _selectedCategory = newCat);
-                                }
+                        GestureDetector(
+                          onTap: () {
+                            _showSearchAddPicker(
+                              title: 'Select or Add Category',
+                              items: _categoriesList,
+                              selectedItem: _selectedCategory,
+                              onSelect: (val) {
+                                setState(() => _selectedCategory = val);
                               },
+                              onAddCustom: (newCat) {
+                                setState(() {
+                                  if (!_categoriesList.contains(newCat)) {
+                                    _categoriesList.add(newCat);
+                                  }
+                                });
+                              },
+                            );
+                          },
+                          child: Container(
+                            height: 32,
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: Colors.white.withValues(alpha: 0.4)),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.local_offer, size: 14, color: AppColors.travellerForestDark),
+                                const SizedBox(width: 4),
+                                Text(
+                                  _selectedCategory == 'All' ? 'All Categories' : _selectedCategory,
+                                  style: const TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.bold,
+                                    color: AppColors.travellerForestDark,
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                const Icon(Icons.keyboard_arrow_down, size: 16, color: AppColors.travellerForestDark),
+                              ],
                             ),
                           ),
                         ),
@@ -682,9 +954,15 @@ class _ExploreHomeScreenState extends State<ExploreHomeScreen> {
                       final matches = (expCat == cat) || (cat == 'adventure' && expCat == 'expedition');
                       if (!matches) return false;
                     }
-                    if (_selectedState != 'All' && _selectedState != 'All Regions') {
+                    if (_selectedCountry != 'All' && _selectedCountry != 'All Countries') {
+                      final c = _selectedCountry.toLowerCase();
+                      if (!exp.country.toLowerCase().contains(c) && !exp.city.toLowerCase().contains(c) && !exp.state.toLowerCase().contains(c)) {
+                        return false;
+                      }
+                    }
+                    if (_selectedState != 'All' && _selectedState != 'All States' && _selectedState != 'All Regions') {
                       final s = _selectedState.toLowerCase();
-                      if (!exp.state.toLowerCase().contains(s) && !exp.city.toLowerCase().contains(s)) {
+                      if (!exp.state.toLowerCase().contains(s) && !exp.city.toLowerCase().contains(s) && !exp.title.toLowerCase().contains(s)) {
                         return false;
                       }
                     }
