@@ -1,6 +1,7 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import '../data/geo_data.dart';
 import '../models/user_model.dart';
 import '../repositories/auth_repository.dart';
@@ -172,46 +173,297 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  String _maskPhone(String phone) {
+    final clean = phone.replaceAll(RegExp(r'\s+'), '');
+    if (clean.length <= 4) return clean;
+    final last4 = clean.substring(clean.length - 4);
+    final prefix = clean.startsWith('+') ? clean.substring(0, 3) : '';
+    return '$prefix •••••• $last4';
+  }
+
+  void _showAccountFoundSheet(String phone, String email) {
+    final masked = _maskPhone(phone);
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (ctx) {
+        return Container(
+          padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
+          decoration: const BoxDecoration(
+            color: Color(0xFF0F172A),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.white24,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF10B981).withValues(alpha: 0.2),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(Icons.check_circle, color: Color(0xFF10B981), size: 24),
+                  ),
+                  const SizedBox(width: 12),
+                  const Text(
+                    'Account Found!',
+                    style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Text(
+                phone.isNotEmpty
+                    ? 'This account was created with mobile number $masked.\n\nSince it was created via OTP, you can open your account securely with an OTP sent to your phone.'
+                    : 'An account exists for $email, but no password has been set.',
+                style: const TextStyle(color: Colors.white70, fontSize: 13, height: 1.4),
+              ),
+              const SizedBox(height: 20),
+              if (phone.isNotEmpty)
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF059669),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    icon: const Icon(Icons.phone_android, size: 18),
+                    label: Text(
+                      'Open Account with OTP ($masked)',
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                    ),
+                    onPressed: () {
+                      Navigator.of(ctx).pop();
+                      _switchToOtpWithPhone(phone);
+                    },
+                  ),
+                ),
+              const SizedBox(height: 10),
+              Center(
+                child: TextButton(
+                  onPressed: () {
+                    Navigator.of(ctx).pop();
+                    _showForgotPasswordDialog();
+                  },
+                  child: const Text(
+                    'Set Password for Email Login Instead',
+                    style: TextStyle(color: Color(0xFF38BDF8), fontSize: 12, fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  void _showAccountNotFoundSheet(String email) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (ctx) {
+        return Container(
+          padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
+          decoration: const BoxDecoration(
+            color: Color(0xFF0F172A),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.white24,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF59E0B).withValues(alpha: 0.2),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(Icons.info_outline, color: Color(0xFFF59E0B), size: 24),
+                  ),
+                  const SizedBox(width: 12),
+                  const Text(
+                    'Account Not Created',
+                    style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Text(
+                'No account was found for $email.\n\nPlease create an account using your mobile number and OTP.',
+                style: const TextStyle(color: Colors.white70, fontSize: 13, height: 1.4),
+              ),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFFF59E0B),
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  icon: const Icon(Icons.app_registration, size: 18),
+                  label: const Text(
+                    'Create Account with Mobile & OTP',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                  ),
+                  onPressed: () {
+                    Navigator.of(ctx).pop();
+                    if (isGuide) {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const GuideOnboardingScreen(initialStep: 0),
+                        ),
+                      );
+                    } else {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => AuthScreen(role: widget.role),
+                        ),
+                      );
+                    }
+                  },
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  void _switchToOtpWithPhone(String rawPhone) {
+    String clean = rawPhone.replaceAll(RegExp(r'\s+'), '');
+    String code = '+91';
+    String num = clean;
+    if (clean.startsWith('+91')) {
+      code = '+91';
+      num = clean.substring(3);
+    } else if (clean.startsWith('+977')) {
+      code = '+977';
+      num = clean.substring(4);
+    } else if (clean.startsWith('+975')) {
+      code = '+975';
+      num = clean.substring(4);
+    } else if (clean.startsWith('+')) {
+      final reg = RegExp(r'^(\+\d{1,3})(\d+)$');
+      final match = reg.firstMatch(clean);
+      if (match != null) {
+        code = match.group(1)!;
+        num = match.group(2)!;
+      }
+    }
+    setState(() {
+      _selectedCountryCode = code;
+      _phoneController.text = num;
+      _isOtpMode = true;
+      _otpSent = false;
+      _errorMessage = null;
+    });
+    _handleSendOtp();
+  }
+
   Future<void> _handleEmailLogin() async {
-    if (!_formKey.currentState!.validate()) return;
+    final cleanEmail = _emailController.text.trim().toLowerCase();
+    if (cleanEmail.isEmpty || !cleanEmail.contains('@')) {
+      setState(() => _errorMessage = 'Please enter a valid email address.');
+      return;
+    }
 
     setState(() {
       _isLoading = true;
       _errorMessage = null;
     });
 
-    try {
-      final userModel = await _authRepo.login(
-        email: _emailController.text,
-        password: _passwordController.text,
-        expectedRole: widget.role,
-      );
-
-      if (!mounted) return;
-
-      if (widget.role == 'traveller') {
-        Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(builder: (_) => const TravellerMainScreen()),
-          (route) => false,
+    // 1. If password was entered, try standard auth login first
+    if (_passwordController.text.trim().isNotEmpty) {
+      try {
+        final userModel = await _authRepo.login(
+          email: cleanEmail,
+          password: _passwordController.text.trim(),
+          expectedRole: widget.role,
         );
-      } else {
-        // Requirement 14: If not verified by admin, navigate directly to Documents Under Review screen
-        if (!userModel.verified) {
+
+        if (!mounted) return;
+
+        if (widget.role == 'traveller') {
           Navigator.of(context).pushAndRemoveUntil(
-            MaterialPageRoute(
-              builder: (_) => GuideOnboardingScreen(
-                initialUser: userModel,
-                initialStep: 5,
-              ),
-            ),
+            MaterialPageRoute(builder: (_) => const TravellerMainScreen()),
             (route) => false,
           );
         } else {
-          Navigator.of(context).pushAndRemoveUntil(
-            MaterialPageRoute(builder: (_) => const GuideMainScreen()),
-            (route) => false,
-          );
+          if (!userModel.verified) {
+            Navigator.of(context).pushAndRemoveUntil(
+              MaterialPageRoute(
+                builder: (_) => GuideOnboardingScreen(
+                  initialUser: userModel,
+                  initialStep: 5,
+                ),
+              ),
+              (route) => false,
+            );
+          } else {
+            Navigator.of(context).pushAndRemoveUntil(
+              MaterialPageRoute(builder: (_) => const GuideMainScreen()),
+              (route) => false,
+            );
+          }
         }
+        return;
+      } catch (e) {
+        // Continue to smart profile check below
+        debugPrint('Direct email auth failed: $e');
+      }
+    }
+
+    // 2. Smart Check: Lookup user by email in Firestore
+    try {
+      final userQuery = await FirebaseFirestore.instance
+          .collection('users')
+          .where('email', isEqualTo: cleanEmail)
+          .limit(1)
+          .get();
+
+      if (!mounted) return;
+
+      if (userQuery.docs.isNotEmpty) {
+        final userData = userQuery.docs.first.data();
+        final phone = (userData['phone'] as String? ?? '').trim();
+        _showAccountFoundSheet(phone, cleanEmail);
+      } else {
+        _showAccountNotFoundSheet(cleanEmail);
       }
     } catch (e) {
       if (!mounted) return;
@@ -815,8 +1067,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                 ),
                               ),
                               validator: (val) {
-                                if (val == null || val.trim().isEmpty) return 'Please enter your password';
-                                if (val.length < 6) return 'Password must be at least 6 characters';
+                                if (val != null && val.trim().isNotEmpty && val.trim().length < 6) {
+                                  return 'Password must be at least 6 characters';
+                                }
                                 return null;
                               },
                             ),
@@ -852,7 +1105,9 @@ class _LoginScreenState extends State<LoginScreen> {
                               borderRadius: 14,
                               padding: const EdgeInsets.symmetric(vertical: 14),
                               child: Text(
-                                'Sign In as ${widget.role.toUpperCase()}',
+                                _passwordController.text.isNotEmpty
+                                    ? 'Sign In as ${widget.role.toUpperCase()}'
+                                    : 'Check Account & Sign In',
                                 style: const TextStyle(
                                   color: Colors.white,
                                   fontWeight: FontWeight.bold,
