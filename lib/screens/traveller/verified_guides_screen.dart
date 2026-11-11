@@ -23,51 +23,6 @@ class _VerifiedGuidesScreenState extends State<VerifiedGuidesScreen> {
     super.dispose();
   }
 
-  String _getGuideZone(UserModel guide) {
-    final state = guide.state.toLowerCase();
-    final city = guide.city.toLowerCase();
-    final bio = guide.bio.toLowerCase();
-    final text = '$state $city $bio';
-
-    // Northeast
-    if (text.contains('assam') ||
-        text.contains('meghalaya') ||
-        text.contains('arunachal') ||
-        text.contains('sikkim') ||
-        text.contains('nagaland') ||
-        text.contains('manipur') ||
-        text.contains('mizoram') ||
-        text.contains('tripura') ||
-        text.contains('nepal') ||
-        text.contains('bhutan')) {
-      return 'Northeast';
-    }
-
-    // South
-    if (text.contains('kerala') ||
-        text.contains('tamil') ||
-        text.contains('karnataka') ||
-        text.contains('goa') ||
-        text.contains('andhra') ||
-        text.contains('telangana') ||
-        text.contains('wayanad') ||
-        text.contains('coorg')) {
-      return 'South';
-    }
-
-    // West
-    if (text.contains('maharashtra') ||
-        text.contains('gujarat') ||
-        text.contains('pune') ||
-        text.contains('mumbai') ||
-        text.contains('sahyadri')) {
-      return 'West';
-    }
-
-    // North (default)
-    return 'North';
-  }
-
   @override
   Widget build(BuildContext context) {
     final authRepo = AuthRepository();
@@ -211,19 +166,32 @@ class _VerifiedGuidesScreenState extends State<VerifiedGuidesScreen> {
                   );
                 }
 
-                final northeastGuides = filteredGuides.where((g) => _getGuideZone(g) == 'Northeast').toList();
-                final northGuides = filteredGuides.where((g) => _getGuideZone(g) == 'North').toList();
-                final southGuides = filteredGuides.where((g) => _getGuideZone(g) == 'South').toList();
-                final westGuides = filteredGuides.where((g) => _getGuideZone(g) == 'West').toList();
+                final hasCustomTiers = filteredGuides.any((g) => g.hostTier == 'top' || g.hostTier == 'featured');
+
+                List<UserModel> topHosts = [];
+                List<UserModel> featuredHosts = [];
+                List<UserModel> verifiedHosts = [];
+
+                if (hasCustomTiers) {
+                  topHosts = filteredGuides.where((g) => g.hostTier == 'top').toList();
+                  featuredHosts = filteredGuides.where((g) => g.hostTier == 'featured').toList();
+                  verifiedHosts = filteredGuides.where((g) => g.hostTier != 'top' && g.hostTier != 'featured').toList();
+                } else {
+                  topHosts = filteredGuides.take(3).toList();
+                  featuredHosts = filteredGuides.skip(3).take(3).toList();
+                  verifiedHosts = filteredGuides.skip(6).toList();
+                }
 
                 return ListView(
                   physics: bespokeBouncingScrollPhysics,
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
                   children: [
-                    _buildZoneSection('Northeast Hosts', '🌲', 'Native hosts of the seven sisters, Sikkim, Nepal & Bhutan', northeastGuides),
-                    _buildZoneSection('North Hosts', '🏔️', 'Northern mountaineers, high-altitude passes & valley storytellers', northGuides),
-                    _buildZoneSection('South Hosts', '🌴', 'Western Ghats foragers, coastal navigators & spice naturalists', southGuides),
-                    _buildZoneSection('West Hosts', '🏜️', 'Sahyadri fort historians & desert wilderness leaders', westGuides),
+                    if (topHosts.isNotEmpty)
+                      _buildZoneSection('Top Hosts', '🌟', 'Elite local hosts with highest traveller satisfaction and exceptional regional expertise', topHosts),
+                    if (featuredHosts.isNotEmpty)
+                      _buildZoneSection('Featured Hosts', '⭐', 'Spotlighted local specialists, cultural storytellers, and deep-wilderness masters', featuredHosts),
+                    if (verifiedHosts.isNotEmpty)
+                      _buildZoneSection('All Verified Hosts', '🛡️', 'Aadhaar & KYC verified grassroots hosts welcoming you into their native communities', verifiedHosts),
                   ],
                 );
               },
@@ -355,6 +323,29 @@ class _VerifiedGuidesScreenState extends State<VerifiedGuidesScreen> {
                       if (guide.verified) ...[
                         const SizedBox(width: 4),
                         const Icon(Icons.verified, size: 15, color: Color(0xFF059669)),
+                      ],
+                      if (guide.hostTier == 'top') ...[
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFEF3C7),
+                            borderRadius: BorderRadius.circular(4),
+                            border: Border.all(color: const Color(0xFFFDE68A)),
+                          ),
+                          child: const Text('🌟 TOP', style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.bold, color: Color(0xFF92400E))),
+                        ),
+                      ] else if (guide.hostTier == 'featured') ...[
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFEEF2FF),
+                            borderRadius: BorderRadius.circular(4),
+                            border: Border.all(color: const Color(0xFFC7D2FE)),
+                          ),
+                          child: const Text('⭐ FEATURED', style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.bold, color: Color(0xFF3730A3))),
+                        ),
                       ],
                     ],
                   ),

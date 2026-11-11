@@ -22,6 +22,7 @@ class UserModel {
   final List<String> specialties;
   final List<String> interests;
   final bool onboardingComplete;
+  final String hostTier; // 'top' | 'featured' | 'standard'
   final int createdAt;
 
   UserModel({
@@ -48,6 +49,7 @@ class UserModel {
     this.specialties = const [],
     this.interests = const [],
     this.onboardingComplete = false,
+    this.hostTier = 'standard',
     int? createdAt,
   }) : createdAt = createdAt ?? DateTime.now().millisecondsSinceEpoch;
 
@@ -76,6 +78,7 @@ class UserModel {
       specialties: (map['specialties'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? [],
       interests: (map['interests'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? [],
       onboardingComplete: map['onboardingComplete'] ?? false,
+      hostTier: map['hostTier'] ?? map['tier'] ?? 'standard',
       createdAt: (map['createdAt'] as num?)?.toInt() ?? DateTime.now().millisecondsSinceEpoch,
     );
   }
@@ -105,6 +108,7 @@ class UserModel {
       'specialties': specialties,
       'interests': interests,
       'onboardingComplete': onboardingComplete,
+      'hostTier': hostTier,
       'createdAt': createdAt,
     };
   }
