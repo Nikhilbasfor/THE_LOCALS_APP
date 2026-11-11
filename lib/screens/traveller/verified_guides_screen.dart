@@ -81,7 +81,7 @@ class _VerifiedGuidesScreenState extends State<VerifiedGuidesScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Verified Local Hosts',
+              'Verified Hosts',
               style: TextStyle(
                 color: Colors.white,
                 fontWeight: FontWeight.bold,
@@ -89,7 +89,7 @@ class _VerifiedGuidesScreenState extends State<VerifiedGuidesScreen> {
               ),
             ),
             Text(
-              'Aadhaar verified local hosts across India',
+              'Meet unique, authentic and grass root level hosts',
               style: TextStyle(
                 color: Color(0xFF6EE7B7),
                 fontSize: 11,

@@ -198,7 +198,7 @@ class _TravellerDashboardTabState extends State<TravellerDashboardTab> {
                           Expanded(
                             child: _buildActionCard(
                               icon: Icons.verified_user,
-                              title: 'Verified Guides',
+                              title: 'Verified Hosts',
                               subtitle: 'Aadhaar checked',
                               color: AppColors.headerNavy,
                               onTap: () {
