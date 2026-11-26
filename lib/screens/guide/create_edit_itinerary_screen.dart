@@ -462,6 +462,12 @@ class _CreateEditItineraryScreenState extends State<CreateEditItineraryScreen> {
   // IMAGE & PDF UPLOAD
   // ---------------------------------------------------------------------------
   Future<void> _pickAndUploadImage() async {
+    if (_galleryImages.length >= 6) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Maximum 6 photos allowed. Remove an existing photo to upload a new one.'), backgroundColor: Colors.orange),
+      );
+      return;
+    }
     final picker = ImagePicker();
     final XFile? pickedFile = await picker.pickImage(source: ImageSource.gallery, imageQuality: 85);
     if (pickedFile == null) return;
@@ -1501,13 +1507,33 @@ class _CreateEditItineraryScreenState extends State<CreateEditItineraryScreen> {
               ),
               const SizedBox(height: 16),
               
-              const Text('Add Itinerary Photos:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: navyBlue)),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('Add Itinerary Photos (${_galleryImages.length}/6):', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: navyBlue)),
+                  Text('${6 - _galleryImages.length} slots left', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: _galleryImages.length >= 6 ? Colors.orange : AppColors.textMuted)),
+                ],
+              ),
+              if (_galleryImages.length >= 6) ...[
+                const SizedBox(height: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(color: Colors.amber.shade50, borderRadius: BorderRadius.circular(8), border: Border.all(color: Colors.amber.shade200)),
+                  child: Row(
+                    children: const [
+                      Icon(Icons.warning_amber_rounded, size: 16, color: Colors.orange),
+                      SizedBox(width: 6),
+                      Expanded(child: Text('Maximum 6 gallery photos reached. Remove a photo to add another.', style: TextStyle(fontSize: 11, color: Colors.brown, fontWeight: FontWeight.w600))),
+                    ],
+                  ),
+                ),
+              ],
               const SizedBox(height: 8),
               Row(
                 children: [
                   Expanded(
                     child: ElevatedButton.icon(
-                      onPressed: _isUploadingImage ? null : _pickAndUploadImage,
+                      onPressed: (_isUploadingImage || _galleryImages.length >= 6) ? null : _pickAndUploadImage,
                       icon: _isUploadingImage
                           ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
                           : const Icon(Icons.photo_library, size: 18),
@@ -1542,7 +1568,7 @@ class _CreateEditItineraryScreenState extends State<CreateEditItineraryScreen> {
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
-                    onPressed: () {
+                    onPressed: _galleryImages.length >= 6 ? null : () {
                       final url = _imageUrlInputController.text.trim();
                       if (url.isNotEmpty) {
                         setState(() {
