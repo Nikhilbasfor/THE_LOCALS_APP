@@ -805,8 +805,8 @@ class _ExploreHomeScreenState extends State<ExploreHomeScreen> {
                             ),
                           ),
 
-                          // Quick Destination Pills
-                          ...popularDestinations.map((dest) {
+                          // Quick Destination Pills (Without 'All' section)
+                          ...popularDestinations.where((d) => d != 'All').map((dest) {
                             final isSel = _selectedDestination == dest;
                             return Padding(
                               padding: const EdgeInsets.only(right: 6),
@@ -814,25 +814,38 @@ class _ExploreHomeScreenState extends State<ExploreHomeScreen> {
                                 scaleDown: 0.94,
                                 onTap: () {
                                   setState(() {
-                                    _selectedDestination = dest;
-                                    _selectedState = dest;
+                                    if (_selectedDestination == dest) {
+                                      _selectedDestination = 'All';
+                                      _selectedState = 'All';
+                                    } else {
+                                      _selectedDestination = dest;
+                                      _selectedState = dest;
+                                    }
                                   });
                                 },
                                 child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                                   decoration: BoxDecoration(
-                                    color: isSel ? AppColors.travellerSoftMint : Colors.white.withValues(alpha: 0.14),
+                                    color: isSel ? AppColors.travellerSoftMint : Colors.white,
                                     borderRadius: BorderRadius.circular(20),
                                     border: Border.all(
-                                      color: isSel ? AppColors.travellerSoftMint : Colors.white.withValues(alpha: 0.25),
+                                      color: isSel ? AppColors.travellerSoftMint : Colors.white,
+                                      width: 1.2,
                                     ),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black.withValues(alpha: 0.1),
+                                        blurRadius: 4,
+                                        offset: const Offset(0, 1),
+                                      ),
+                                    ],
                                   ),
                                   child: Text(
                                     dest,
                                     style: TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.bold,
-                                      color: isSel ? AppColors.travellerForestDark : Colors.white,
+                                      color: isSel ? AppColors.travellerForestDark : AppColors.textMain,
                                     ),
                                   ),
                                 ),
