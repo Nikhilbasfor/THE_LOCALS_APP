@@ -7,6 +7,74 @@
   "client": [
     {
       "client_info": {
+        "mobilesdk_app_id": "1:315534724848:android:0605a710aa9eba9deebc35",
+        "android_client_info": {
+          "package_name": "com.prakash.thelocals"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "315534724848-505io129lo4vcqk98oft0sm6p6q582cq.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.prakash.thelocals",
+            "certificate_hash": "099936e0b01d5fa2d19f00d1bbbfaf1e7b5b473c"
+          }
+        },
+        {
+          "client_id": "315534724848-eikai63j5am3tr36rvt05blhkebevot8.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.prakash.thelocals",
+            "certificate_hash": "7eecb4b2b61db9be2611f74eb90e25a2696d2f1e"
+          }
+        },
+        {
+          "client_id": "315534724848-p8nrc15am4n8pujqkahr5orlc8n76u96.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.prakash.thelocals",
+            "certificate_hash": "b53afe01af9fc03d3f04387e8ee2a59720c2dbfe"
+          }
+        },
+        {
+          "client_id": "315534724848-tll9h4htl5k2sk0ed6d7si6j2cvti2s5.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.prakash.thelocals",
+            "certificate_hash": "9ec0daf68c4a78a42ecb22d79980ff2bf40f0125"
+          }
+        },
+        {
+          "client_id": "315534724848-44q6gmfhkv35tdluk24b8480i44rkvie.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBDNeSC26NH00lIuxZQA_GaBDXcicywdM4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "315534724848-44q6gmfhkv35tdluk24b8480i44rkvie.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "315534724848-po1u8tggj1tp0dfnsgsdfsru31n329c5.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.yatraki.yatrakiMobile"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
         "mobilesdk_app_id": "1:315534724848:android:a62406ef00d43971eebc35",
         "android_client_info": {
           "package_name": "com.yatraki.app"
