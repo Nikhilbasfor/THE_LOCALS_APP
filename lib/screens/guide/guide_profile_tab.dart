@@ -31,11 +31,11 @@ class _GuideProfileTabState extends State<GuideProfileTab> {
               backgroundColor: Colors.white,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
               title: const Text(
-                'Delete Guide Account',
+                'Delete Host Account',
                 style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.brandRed),
               ),
               content: const Text(
-                'Are you sure you want to delete your guide account permanently? This action cannot be undone and will immediately remove your guide profile, hosted experiences, and all associated personal data.',
+                'Are you sure you want to delete your host account permanently? This action cannot be undone and will immediately remove your host profile, hosted experiences, and all associated personal data.',
                 style: TextStyle(fontSize: 13, height: 1.4, color: AppColors.textMain),
               ),
               actions: [
@@ -58,7 +58,7 @@ class _GuideProfileTabState extends State<GuideProfileTab> {
                             if (context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 const SnackBar(
-                                  content: Text('Your guide account has been deleted permanently.'),
+                                  content: Text('Your host account has been deleted permanently.'),
                                   backgroundColor: AppColors.brandGreen,
                                 ),
                               );
@@ -121,7 +121,7 @@ class _GuideProfileTabState extends State<GuideProfileTab> {
               backgroundColor: Colors.white,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
               title: const Text(
-                'Edit Guide Profile',
+                'Edit Host Profile',
                 style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.headerNavy),
               ),
               content: SingleChildScrollView(
@@ -225,7 +225,7 @@ class _GuideProfileTabState extends State<GuideProfileTab> {
                               Navigator.of(ctx).pop();
                               ScaffoldMessenger.of(context).showSnackBar(
                                 const SnackBar(
-                                  content: Text('Guide profile updated!'),
+                                  content: Text('Host profile updated!'),
                                   backgroundColor: AppColors.brandGreen,
                                 ),
                               );

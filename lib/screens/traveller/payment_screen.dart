@@ -134,7 +134,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              'Your payment for "${booking.experienceTitle}" is successful. The request has been sent to Guide ${booking.guideName} for confirmation.',
+              'Your payment for "${booking.experienceTitle}" is successful. The request has been sent to Host ${booking.guideName} for confirmation.',
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 13, color: AppColors.textMuted),
             ),

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../models/user_model.dart';
 import '../../models/experience_model.dart';
 import '../../repositories/experience_repository.dart';
@@ -224,26 +223,6 @@ class GuidePublicProfileScreen extends StatelessWidget {
                                   ),
                                 );
                               }).toList(),
-                            ),
-                          ],
-                          if (guide.phone.isNotEmpty) ...[
-                            const SizedBox(height: 14),
-                            SizedBox(
-                              width: double.infinity,
-                              child: OutlinedButton.icon(
-                                onPressed: () async {
-                                  final uri = Uri.parse('tel:${guide.phone}');
-                                  if (await canLaunchUrl(uri)) {
-                                    await launchUrl(uri);
-                                  }
-                                },
-                                icon: const Icon(Icons.phone, size: 16, color: AppColors.travellerForestDark),
-                                label: const Text('Contact Local Host', style: TextStyle(color: AppColors.travellerForestDark, fontWeight: FontWeight.bold, fontSize: 12)),
-                                style: OutlinedButton.styleFrom(
-                                  side: const BorderSide(color: AppColors.travellerForestDark),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                                ),
-                              ),
                             ),
                           ],
                         ],

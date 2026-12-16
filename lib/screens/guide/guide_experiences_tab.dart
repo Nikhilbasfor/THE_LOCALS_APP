@@ -36,7 +36,7 @@ class _GuideExperiencesTabState extends State<GuideExperiencesTab> with SingleTi
     if (user == null) {
       return const Scaffold(
         backgroundColor: AppColors.bgLight,
-        body: Center(child: Text('Please sign in as guide.', style: TextStyle(color: AppColors.textMain))),
+        body: Center(child: Text('Please sign in as host.', style: TextStyle(color: AppColors.textMain))),
       );
     }
 
@@ -258,34 +258,54 @@ class _ItineraryList extends StatelessWidget {
                       },
                     ),
                     const SizedBox(width: 4),
-                    ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: hasFeedback
-                            ? Colors.amber.shade800
-                            : (exp.status.toLowerCase().trim() == 'draft' ? Colors.blue.shade700 : AppColors.headerNavy),
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                    if (exp.status.toLowerCase().trim() == 'draft' ||
+                        hasFeedback ||
+                        exp.status.toLowerCase().trim() == 'approved' ||
+                        exp.status.toLowerCase().trim() == 'published' ||
+                        exp.status.toLowerCase().trim() == 'active')
+                      ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: hasFeedback
+                              ? Colors.amber.shade800
+                              : (exp.status.toLowerCase().trim() == 'draft' ? Colors.blue.shade700 : AppColors.headerNavy),
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        ),
+                        icon: Icon(exp.status.toLowerCase().trim() == 'draft' ? Icons.edit_note : Icons.edit, size: 16),
+                        label: Text(
+                          (exp.status.toLowerCase().trim() == 'approved' ||
+                                  exp.status.toLowerCase().trim() == 'published' ||
+                                  exp.status.toLowerCase().trim() == 'active')
+                              ? 'Edit Experience'
+                              : (hasFeedback ? 'Edit & Resubmit' : 'Edit Draft'),
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                        ),
+                        onPressed: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => CreateEditItineraryScreen(experience: exp),
+                            ),
+                          );
+                        },
+                      )
+                    else
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade100,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: Colors.grey.shade300),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.lock_outline, size: 14, color: Colors.grey.shade600),
+                            const SizedBox(width: 4),
+                            Text('Final (In Review)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.grey.shade700)),
+                          ],
+                        ),
                       ),
-                      icon: Icon(exp.status.toLowerCase().trim() == 'draft' ? Icons.edit_note : Icons.edit, size: 16),
-                      label: Text(
-                        (exp.status.toLowerCase().trim() == 'approved' ||
-                                exp.status.toLowerCase().trim() == 'published' ||
-                                exp.status.toLowerCase().trim() == 'active')
-                            ? 'Edit Itinerary'
-                            : (hasFeedback
-                                ? 'Edit & Resubmit'
-                                : (exp.status.toLowerCase().trim() == 'draft' ? 'Continue Draft' : 'Edit Submission')),
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-                      ),
-                      onPressed: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => CreateEditItineraryScreen(experience: exp),
-                          ),
-                        );
-                      },
-                    ),
                     const SizedBox(width: 4),
                     // Delete Button directly beside Edit Itinerary
                     OutlinedButton.icon(
@@ -374,7 +394,7 @@ class _StatusBadge extends StatelessWidget {
       text = AppColors.statusRevokedText;
       label = 'REJECTED';
     } else {
-      label = 'PENDING APPROVAL';
+      label = 'SUBMITTED (IN REVIEW)';
     }
 
     return Container(

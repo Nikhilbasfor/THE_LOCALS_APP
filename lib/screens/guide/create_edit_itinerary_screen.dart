@@ -3,9 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
-import 'package:file_picker/file_picker.dart';
 import 'package:firebase_storage/firebase_storage.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../models/experience_model.dart';
 import '../../repositories/auth_repository.dart';
 import '../../repositories/experience_repository.dart';
@@ -27,14 +25,21 @@ class _CreateEditItineraryScreenState extends State<CreateEditItineraryScreen> {
 
   // 3-Step Wizard:
   // 0 = Basics & Photos
-  // 1 = Day-by-Day Plan (Activities, Stays, Inclusions)
-  // 2 = PDF Brochure & Logistics
+  // 1 = Day-by-Day Plan (Day Title, Description, Stays, Inclusions)
+  // 2 = Departure Dates & Logistics
   int _currentStep = 0;
   bool _isSaving = false;
   bool _isUploadingImage = false;
-  bool _isUploadingPdf = false;
   String _pdfUrl = '';
   String _pdfName = '';
+
+  // Departure Schedule & Availability
+  String _departureType = 'flexible'; // 'flexible' | 'fixed'
+  List<FixedDepartureBatch> _fixedDepartureDates = [];
+  List<String> _blockedDates = [];
+  final _batchLabelController = TextEditingController();
+  final _batchSeatsController = TextEditingController();
+  String _selectedNewDepDate = '';
 
   // Form Controllers
   final _titleController = TextEditingController();
@@ -224,6 +229,9 @@ class _CreateEditItineraryScreenState extends State<CreateEditItineraryScreen> {
       if (_pdfName.isEmpty && _pdfUrl.isNotEmpty) {
         _pdfName = 'Itinerary_Document.pdf';
       }
+      _departureType = exp.departureType;
+      _fixedDepartureDates = List.from(exp.fixedDepartureDates);
+      _blockedDates = List.from(exp.blockedDates);
       _thingsToCarry = List.from(exp.thingsToCarry);
       _inclusions = List.from(exp.inclusions);
       _exclusions = List.from(exp.exclusions);
@@ -236,35 +244,28 @@ class _CreateEditItineraryScreenState extends State<CreateEditItineraryScreen> {
         ItineraryDay(
           dayNumber: 1,
           dayTitle: 'Arrival & Experience Briefing',
+          dayDescription: 'Arrive at the base location, meet your local host, settle in, and review the experience plan over local tea.',
           accommodation: 'Local Homestay / Eco Lodge',
           accommodationMapsUrl: '',
           mealsIncluded: const ['Dinner'],
           transportInfo: 'Pickup from hub',
-          activities: [
-            TimelineItem(
-              time: '02:00 PM',
-              activityTitle: 'Welcome, Orientation & Route Briefing',
-              location: 'Base Camp',
-              description: 'Meet your local host, inspect equipment, and review safety guidelines.',
-            ),
-          ],
+          activities: const [],
         ),
       ];
       _inclusions = [
-        'Certified local host and trail safety hosts',
-        'All homestay / camp accommodations',
-        'Traditional meals and mountain tea',
-        'Inner Line Permits and forest passes',
+        'Verified local host and support team',
+        'All homestay / local accommodations',
+        'Traditional meals and refreshments',
+        'Local permits and entry passes',
       ];
       _exclusions = [
-        'Personal trekking gear and backpack',
+        'Personal gear and backpack',
         'Personal travel & medical insurance',
         'Entry tickets and personal emergency expenses',
       ];
       _thingsToCarry = [
-        'Sturdy trekking boots with ankle support',
-        'Warm fleece jacket & rain poncho',
-        'Headlamp / flashlight with batteries',
+        'Comfortable walking / outdoor footwear',
+        'Warm layer & rain protection',
         'Reusable 1L water bottle',
         'Personal medication & first-aid',
         'Valid Government ID proof',
@@ -281,6 +282,7 @@ class _CreateEditItineraryScreenState extends State<CreateEditItineraryScreen> {
     ItineraryDay day, {
     int? dayNumber,
     String? title,
+    String? dayDescription,
     String? accommodation,
     String? accommodationPlaceId,
     String? accommodationMapsUrl,
@@ -294,6 +296,7 @@ class _CreateEditItineraryScreenState extends State<CreateEditItineraryScreen> {
     return ItineraryDay(
       dayNumber: dayNumber ?? day.dayNumber,
       dayTitle: title ?? day.dayTitle,
+      dayDescription: dayDescription ?? day.dayDescription,
       accommodation: accommodation ?? day.accommodation,
       accommodationPlaceId: accommodationPlaceId ?? day.accommodationPlaceId,
       accommodationMapsUrl: accommodationMapsUrl ?? day.accommodationMapsUrl,
@@ -314,18 +317,12 @@ class _CreateEditItineraryScreenState extends State<CreateEditItineraryScreen> {
         ItineraryDay(
           dayNumber: nextDayNum,
           dayTitle: 'Experience Day $nextDayNum',
-          accommodation: 'Homestay / Alpine Tents',
+          dayDescription: '',
+          accommodation: 'Local Homestay / Stay',
           accommodationMapsUrl: '',
           mealsIncluded: const ['Breakfast', 'Dinner'],
-          transportInfo: 'Trek on foot',
-          activities: [
-            TimelineItem(
-              time: '08:00 AM',
-              activityTitle: 'Morning Exploration',
-              location: 'Trailhead',
-              description: 'Begin daily trek and cultural discovery with local guide.',
-            ),
-          ],
+          transportInfo: '',
+          activities: const [],
         ),
       );
       if (_durationDays < nextDayNum) {
@@ -359,70 +356,6 @@ class _CreateEditItineraryScreenState extends State<CreateEditItineraryScreen> {
     setState(() {
       _days[dayIdx] = _copyDay(day, mealsIncluded: currentMeals);
     });
-  }
-
-  void _addActivityToDay(int dayIdx) {
-    final day = _days[dayIdx];
-    final currentActivities = List<TimelineItem>.from(day.activities);
-    currentActivities.add(
-      TimelineItem(
-        time: '12:00 PM',
-        activityTitle: '',
-        location: '',
-        description: '',
-      ),
-    );
-    setState(() {
-      _days[dayIdx] = _copyDay(day, activities: currentActivities);
-    });
-  }
-
-  void _removeActivityFromDay(int dayIdx, int actIdx) {
-    final day = _days[dayIdx];
-    final currentActivities = List<TimelineItem>.from(day.activities);
-    if (actIdx < currentActivities.length) {
-      currentActivities.removeAt(actIdx);
-      setState(() {
-        _days[dayIdx] = _copyDay(day, activities: currentActivities);
-      });
-    }
-  }
-
-  void _updateActivityField(
-    int dayIdx,
-    int actIdx, {
-    String? time,
-    String? title,
-    String? location,
-    String? desc,
-  }) {
-    final day = _days[dayIdx];
-    final currentActivities = List<TimelineItem>.from(day.activities);
-    if (actIdx >= currentActivities.length) return;
-    final act = currentActivities[actIdx];
-    currentActivities[actIdx] = TimelineItem(
-      time: time ?? act.time,
-      activityTitle: title ?? act.activityTitle,
-      location: location ?? act.location,
-      description: desc ?? act.description,
-      imageUrl: act.imageUrl,
-      highlight: act.highlight,
-      subtext: act.subtext,
-      instruction: act.instruction,
-    );
-    setState(() {
-      _days[dayIdx] = _copyDay(day, activities: currentActivities);
-    });
-  }
-
-  Future<void> _selectActivityTime(int dayIdx, int actIdx) async {
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay.now(),
-    );
-    if (!mounted || picked == null) return;
-    final formatted = picked.format(context);
-    _updateActivityField(dayIdx, actIdx, time: formatted);
   }
 
   // ---------------------------------------------------------------------------
@@ -507,162 +440,6 @@ class _CreateEditItineraryScreenState extends State<CreateEditItineraryScreen> {
     }
   }
 
-  Future<void> _pickAndUploadPdf() async {
-    try {
-      final file = await FilePicker.pickFile(
-        type: FileType.custom,
-        allowedExtensions: ['pdf'],
-      );
-      if (file == null) return;
-
-      final bytes = await file.xFile.readAsBytes();
-
-      setState(() => _isUploadingPdf = true);
-
-      final fileName = '${DateTime.now().millisecondsSinceEpoch}_${file.name.replaceAll(RegExp(r'[^a-zA-Z0-9.-]'), '_')}';
-      final ref = FirebaseStorage.instance.ref().child('itineraries').child('pdfs').child(fileName);
-
-      final uploadTask = await ref.putData(
-        bytes,
-        SettableMetadata(contentType: 'application/pdf'),
-      );
-      final downloadUrl = await uploadTask.ref.getDownloadURL();
-
-      if (mounted) {
-        setState(() {
-          _pdfUrl = downloadUrl;
-          _pdfName = file.name;
-          _isUploadingPdf = false;
-        });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Itinerary PDF "${file.name}" uploaded successfully!'),
-            backgroundColor: AppColors.brandGreen,
-          ),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() => _isUploadingPdf = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to upload PDF: $e'), backgroundColor: AppColors.brandRed),
-        );
-      }
-    }
-  }
-
-  void _showSamplePdfDialog() {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Row(
-          children: [
-            Icon(Icons.picture_as_pdf, color: navyBlue, size: 22),
-            SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                'Sample Itinerary PDF Reference',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: navyBlue),
-              ),
-            ),
-          ],
-        ),
-        content: SizedBox(
-          width: double.maxFinite,
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Based on the 19-Page "Hornbill Festival & Nagaland Magic" Guide Brochure:',
-                  style: TextStyle(fontSize: 12, color: AppColors.textMuted),
-                ),
-                const SizedBox(height: 12),
-                _buildSampleSectionCard(
-                  'Pages 1–9: Cover, Brief & Day-by-Day Flow',
-                  '• Cover: Dates, 6N/7D duration, Dimapur/Kohima pickup & drop, hosts @thelocals_exp.\n'
-                  '• Brief Itinerary: Day 1 Arrival to Day 7 Departure overview.\n'
-                  '• Detailed Plan: Day 1-7 activities, Dzukou Valley trek, Kohima War Memorial, Khonoma village, and overnight hotel/camp stays.',
-                ),
-                const SizedBox(height: 8),
-                _buildSampleSectionCard(
-                  'Page 10: Inclusions & Exclusions Checklist',
-                  '• Included: Tempo Traveller vehicle, 6-night stay, breakfasts, captains, local guides, sightseeing entry.\n'
-                  '• Excluded: Extra meals, personal insurance, festival passes (₹100-300), tips, emergency costs.',
-                ),
-                const SizedBox(height: 8),
-                _buildSampleSectionCard(
-                  'Page 11: Cost Per Person & Booking Terms',
-                  '• Double sharing: ₹52,999/- | Triple sharing: ₹48,999/-\n'
-                  '• Booking advance: ₹20,000/- per head, balance 15 days before trip.\n'
-                  '• Strict cancellation policy: Non-refundable for confirmed slots.',
-                ),
-                const SizedBox(height: 8),
-                _buildSampleSectionCard(
-                  'Pages 12–19: Packing List, Rules & FAQs',
-                  '• Things to Carry: Trek pants, fleece, thermals, rain poncho, headlamp, power banks.\n'
-                  '• Terms & Manners: Vehicle rules, no-litter policy, alcohol bans.\n'
-                  '• FAQs: Inner Line Permits (ILP), safety, mobile network, and ATM info.',
-                ),
-              ],
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Close', style: TextStyle(fontWeight: FontWeight.bold, color: navyBlue)),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSampleSectionCard(String title, String content) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: softPageBg,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Colors.black12),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: navyBlue)),
-          const SizedBox(height: 4),
-          Text(content, style: const TextStyle(fontSize: 11, color: AppColors.textMain, height: 1.35)),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildRequirementItem(String title, String desc) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8.0),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Icon(Icons.check_circle, size: 16, color: AppColors.brandGreen),
-          const SizedBox(width: 8),
-          Expanded(
-            child: RichText(
-              text: TextSpan(
-                style: const TextStyle(fontSize: 12, color: AppColors.textMain),
-                children: [
-                  TextSpan(text: '$title: ', style: const TextStyle(fontWeight: FontWeight.bold, color: navyBlue)),
-                  TextSpan(text: desc, style: const TextStyle(color: AppColors.textMuted)),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   // ---------------------------------------------------------------------------
   // SAVE & PUBLISH HANDLER
   // ---------------------------------------------------------------------------
@@ -687,6 +464,7 @@ class _CreateEditItineraryScreenState extends State<CreateEditItineraryScreen> {
         _days[0] = ItineraryDay(
           dayNumber: firstDay.dayNumber,
           dayTitle: firstDay.dayTitle,
+          dayDescription: firstDay.dayDescription,
           accommodation: firstDay.accommodation,
           accommodationPlaceId: firstDay.accommodationPlaceId,
           accommodationMapsUrl: firstDay.accommodationMapsUrl,
@@ -711,7 +489,7 @@ class _CreateEditItineraryScreenState extends State<CreateEditItineraryScreen> {
         title: _titleController.text.trim(),
         description: _descController.text.trim(),
         guideId: user.uid,
-        guideName: profile?.name ?? 'Local Guide',
+        guideName: profile?.name ?? 'Local Host',
         guidePhone: profile?.phone ?? '',
         guideExperienceYears: profile?.experienceYears ?? 2,
         country: _countryController.text.trim().isNotEmpty ? _countryController.text.trim() : 'India',
@@ -733,13 +511,16 @@ class _CreateEditItineraryScreenState extends State<CreateEditItineraryScreen> {
         cancellationPolicy: _cancellationPolicyController.text.trim(),
         termsAndConditions: _termsAndConditionsController.text.trim(),
         permitsRequired: _permitsRequiredController.text.trim(),
-        pdfUrl: _pdfUrl,
-        pdfName: _pdfName.isNotEmpty ? _pdfName : (_pdfUrl.isNotEmpty ? 'Itinerary_Document.pdf' : ''),
+        pdfUrl: '',
+        pdfName: '',
         images: _galleryImages,
         thingsToCarry: _thingsToCarry,
         inclusions: _inclusions,
         exclusions: _exclusions,
         days: _days,
+        departureType: _departureType,
+        fixedDepartureDates: _departureType == 'fixed' ? _fixedDepartureDates : const [],
+        blockedDates: _blockedDates,
         status: 'draft',
       );
 
@@ -749,7 +530,7 @@ class _CreateEditItineraryScreenState extends State<CreateEditItineraryScreen> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Itinerary draft saved! You can resume and edit anytime from your dashboard.'),
+          content: Text('Experience draft saved! You can edit this draft directly anytime from your Host Portal.'),
           backgroundColor: navyBlue,
         ),
       );
@@ -776,35 +557,44 @@ class _CreateEditItineraryScreenState extends State<CreateEditItineraryScreen> {
 
     if (_titleController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter journey title.'), backgroundColor: AppColors.brandRed),
+        const SnackBar(content: Text('Please enter experience title.'), backgroundColor: AppColors.brandRed),
       );
       return;
     }
 
-    // Check if at least one format is provided (either PDF attached OR Day-by-Day schedule created)
-    final bool hasDays = _days.any((d) => d.dayTitle.trim().isNotEmpty || d.activities.isNotEmpty);
-    final bool hasPdf = _pdfUrl.isNotEmpty;
+    // Require Day-by-Day details (Day title or description)
+    final bool hasDays = _days.any((d) => d.dayTitle.trim().isNotEmpty || d.dayDescription.trim().isNotEmpty);
 
-    if (!hasDays && !hasPdf) {
-      final proceed = await showDialog<bool>(
+    if (!hasDays) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please fill in the Day-by-Day title and description so travellers can review the experience plan.'),
+          backgroundColor: AppColors.brandRed,
+        ),
+      );
+      return;
+    }
+
+    if (!isPublishedLocked) {
+      final confirmFinal = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('No Itinerary Provided', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+          title: const Text('Submit for Verification (Final)?', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
           content: const Text(
-            'You haven\'t created a Day-by-Day schedule or attached an Itinerary PDF brochure yet.\n\nWe recommend providing at least one format so travellers understand the experience plan.\n\nDo you want to submit anyway?',
+            'Submit for Verification is final.\n\nOnce submitted, this experience will be sent to the admin for review and CANNOT be edited until approved.\n\nTap "Save Draft" instead if you want to keep editing later.',
             style: TextStyle(fontSize: 13),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Go Back')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
             ElevatedButton(
               onPressed: () => Navigator.pop(ctx, true),
               style: ElevatedButton.styleFrom(backgroundColor: AppColors.brandGreen),
-              child: const Text('Submit Anyway', style: TextStyle(color: Colors.white)),
+              child: const Text('Submit Final', style: TextStyle(color: Colors.white)),
             ),
           ],
         ),
       );
-      if (proceed != true) return;
+      if (confirmFinal != true) return;
     }
 
     setState(() => _isSaving = true);
@@ -817,6 +607,7 @@ class _CreateEditItineraryScreenState extends State<CreateEditItineraryScreen> {
         _days[0] = ItineraryDay(
           dayNumber: firstDay.dayNumber,
           dayTitle: firstDay.dayTitle,
+          dayDescription: firstDay.dayDescription,
           accommodation: firstDay.accommodation,
           accommodationPlaceId: firstDay.accommodationPlaceId,
           accommodationMapsUrl: firstDay.accommodationMapsUrl,
@@ -842,7 +633,7 @@ class _CreateEditItineraryScreenState extends State<CreateEditItineraryScreen> {
           title: _titleController.text.trim(),
           description: _descController.text.trim(),
           guideId: user.uid,
-          guideName: profile?.name ?? 'Local Guide',
+          guideName: profile?.name ?? 'Local Host',
           guidePhone: profile?.phone ?? '',
           guideExperienceYears: profile?.experienceYears ?? 2,
           country: _countryController.text.trim().isNotEmpty ? _countryController.text.trim() : 'India',
@@ -864,13 +655,16 @@ class _CreateEditItineraryScreenState extends State<CreateEditItineraryScreen> {
           cancellationPolicy: _cancellationPolicyController.text.trim(),
           termsAndConditions: _termsAndConditionsController.text.trim(),
           permitsRequired: _permitsRequiredController.text.trim(),
-          pdfUrl: _pdfUrl,
-          pdfName: _pdfName.isNotEmpty ? _pdfName : (_pdfUrl.isNotEmpty ? 'Itinerary_Document.pdf' : ''),
+          pdfUrl: '',
+          pdfName: '',
           images: _galleryImages,
           thingsToCarry: _thingsToCarry,
           inclusions: _inclusions,
           exclusions: _exclusions,
           days: _days,
+          departureType: _departureType,
+          fixedDepartureDates: _departureType == 'fixed' ? _fixedDepartureDates : const [],
+          blockedDates: _blockedDates,
           status: targetStatus,
         );
 
@@ -921,6 +715,8 @@ class _CreateEditItineraryScreenState extends State<CreateEditItineraryScreen> {
     _packingInputController.dispose();
     _inclusionInputController.dispose();
     _exclusionInputController.dispose();
+    _batchLabelController.dispose();
+    _batchSeatsController.dispose();
     super.dispose();
   }
 
@@ -1015,7 +811,7 @@ class _CreateEditItineraryScreenState extends State<CreateEditItineraryScreen> {
                   const SizedBox(width: 6),
                   _buildStepTab(1, '2. Day-by-Day Plan', Icons.calendar_month_outlined),
                   const SizedBox(width: 6),
-                  _buildStepTab(2, '3. PDF & Logistics', Icons.picture_as_pdf_outlined),
+                  _buildStepTab(2, '3. Dates & Logistics', Icons.event_available_outlined),
                 ],
               ),
             ),
@@ -1101,8 +897,8 @@ class _CreateEditItineraryScreenState extends State<CreateEditItineraryScreen> {
                               : const Icon(Icons.send_rounded, size: 15),
                           label: Text(
                             _isSaving 
-                                ? 'Saving...' 
-                                : (isPublishedLocked ? 'Update Live Itinerary' : 'Submit to Admin'), 
+                                ? 'Submitting...' 
+                                : (isPublishedLocked ? 'Update Live Experience' : 'Submit Final'), 
                             style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
                           ),
                           style: ElevatedButton.styleFrom(
@@ -1195,7 +991,7 @@ class _CreateEditItineraryScreenState extends State<CreateEditItineraryScreen> {
                 key: const ValueKey('input_journey_title'),
                 controller: _titleController,
                 label: 'Journey Title',
-                hint: 'e.g. Kedarkantha Summit Winter Trek',
+                hint: 'e.g. Kedarkantha Winter Experience',
                 icon: Icons.title,
               ),
               const SizedBox(height: 14),
@@ -1654,7 +1450,7 @@ class _CreateEditItineraryScreenState extends State<CreateEditItineraryScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Helper Banner with "Skip to PDF" Option
+        // Day-by-Day Helper Banner
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
@@ -1662,33 +1458,23 @@ class _CreateEditItineraryScreenState extends State<CreateEditItineraryScreen> {
             borderRadius: BorderRadius.circular(10),
             border: Border.all(color: cyanAccent.withValues(alpha: 0.5)),
           ),
-          child: Row(
+          child: const Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.info_outline, color: navyBlue, size: 20),
-              const SizedBox(width: 10),
+              Icon(Icons.info_outline, color: navyBlue, size: 20),
+              SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Day-by-Day Schedule Builder',
+                    Text(
+                      'Day-by-Day Experience Builder',
                       style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: navyBlue),
                     ),
-                    const SizedBox(height: 2),
-                    const Text(
-                      'Add daily schedule, lodging, meals & activities. If you have a prepared PDF brochure, you can skip this step or do both!',
+                    SizedBox(height: 2),
+                    Text(
+                      'Add each day\'s title, full description, stay details, and meals so travellers clearly understand the experience.',
                       style: TextStyle(fontSize: 11, color: AppColors.textMuted, height: 1.3),
-                    ),
-                    const SizedBox(height: 6),
-                    InkWell(
-                      onTap: () => setState(() => _currentStep = 2),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text('Skip to PDF Upload ➔', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: navyBlue)),
-                        ],
-                      ),
                     ),
                   ],
                 ),
@@ -1702,7 +1488,7 @@ class _CreateEditItineraryScreenState extends State<CreateEditItineraryScreen> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            _buildSectionHeader('Day-by-Day Itinerary (${_days.length} Days)', Icons.calendar_month),
+            _buildSectionHeader('Day-by-Day Plan (${_days.length} Days)', Icons.calendar_month),
             ElevatedButton.icon(
               onPressed: _addDay,
               icon: const Icon(Icons.add, size: 16),
@@ -1718,7 +1504,7 @@ class _CreateEditItineraryScreenState extends State<CreateEditItineraryScreen> {
         ),
         const SizedBox(height: 12),
 
-        // List of Day Cards
+        // List of Day Cards (Clean Day Title + Day Description, NO Activity Timeline)
         Column(
           children: List.generate(_days.length, (idx) {
             final day = _days[idx];
@@ -1759,10 +1545,22 @@ class _CreateEditItineraryScreenState extends State<CreateEditItineraryScreen> {
                     _buildTextField(
                       key: ValueKey('input_day_title_${day.dayNumber}'),
                       initialValue: day.dayTitle,
-                      label: 'Day Title',
-                      hint: 'e.g. Day ${day.dayNumber}: Arrival & Trek Kickoff',
+                      label: 'Day Title *',
+                      hint: 'e.g. Day ${day.dayNumber}: Arrival & Local Welcome',
                       icon: Icons.today,
                       onChanged: (val) => _days[idx] = _copyDay(day, title: val),
+                    ),
+                    const SizedBox(height: 12),
+
+                    // Day Description Box (Replaces Activity Timeline)
+                    _buildTextField(
+                      key: ValueKey('input_day_desc_${day.dayNumber}'),
+                      initialValue: day.dayDescription,
+                      label: 'Day ${day.dayNumber} Description *',
+                      hint: 'Describe everything travellers will experience on Day ${day.dayNumber}...',
+                      icon: Icons.description_outlined,
+                      maxLines: 4,
+                      onChanged: (val) => _days[idx] = _copyDay(day, dayDescription: val),
                     ),
                     const SizedBox(height: 12),
 
@@ -1797,132 +1595,6 @@ class _CreateEditItineraryScreenState extends State<CreateEditItineraryScreen> {
                         );
                       }).toList(),
                     ),
-                    const SizedBox(height: 14),
-
-                    // Activities Timeline
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text('Activity Timeline (${day.activities.length}):', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: navyBlue)),
-                        TextButton.icon(
-                          onPressed: () => _addActivityToDay(idx),
-                          icon: const Icon(Icons.add_circle_outline, size: 14, color: navyBlue),
-                          label: const Text('Add Activity', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: navyBlue)),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    if (day.activities.isEmpty)
-                      Container(
-                        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
-                        decoration: BoxDecoration(color: softPageBg, borderRadius: BorderRadius.circular(8)),
-                        child: const Text('No activity slots added yet. Tap "Add Activity" above.', style: TextStyle(fontSize: 11, color: AppColors.textMuted)),
-                      )
-                    else
-                      ListView.builder(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        itemCount: day.activities.length,
-                        itemBuilder: (ctx, actIdx) {
-                          final act = day.activities[actIdx];
-                          return Container(
-                            margin: const EdgeInsets.only(bottom: 8),
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: softPageBg,
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: Colors.black12),
-                            ),
-                            child: Column(
-                              children: [
-                                Row(
-                                  children: [
-                                    InkWell(
-                                      onTap: () => _selectActivityTime(idx, actIdx),
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                                        decoration: BoxDecoration(
-                                          color: cyanLightBg,
-                                          borderRadius: BorderRadius.circular(6),
-                                          border: Border.all(color: navyBlue.withValues(alpha: 0.3)),
-                                        ),
-                                        child: Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            const Icon(Icons.access_time_filled, size: 13, color: navyBlue),
-                                            const SizedBox(width: 4),
-                                            Text(
-                                              act.time.isNotEmpty ? act.time : 'Set Time ⏰',
-                                              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: navyBlue),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: TextFormField(
-                                        initialValue: act.activityTitle,
-                                        style: const TextStyle(fontSize: 12, color: AppColors.textMain, fontWeight: FontWeight.bold),
-                                        decoration: const InputDecoration(
-                                          hintText: 'Activity title...',
-                                          isDense: true,
-                                          contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                                          border: OutlineInputBorder(),
-                                          fillColor: Colors.white,
-                                          filled: true,
-                                        ),
-                                        onChanged: (val) => _updateActivityField(idx, actIdx, title: val),
-                                      ),
-                                    ),
-                                    IconButton(
-                                      icon: const Icon(Icons.delete_outline, size: 16, color: AppColors.brandRed),
-                                      onPressed: () => _removeActivityFromDay(idx, actIdx),
-                                      tooltip: 'Remove',
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 6),
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: TextFormField(
-                                        initialValue: act.location,
-                                        style: const TextStyle(fontSize: 11, color: AppColors.textMain),
-                                        decoration: const InputDecoration(
-                                          hintText: 'Location / Spot',
-                                          isDense: true,
-                                          contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                                          border: OutlineInputBorder(),
-                                          fillColor: Colors.white,
-                                          filled: true,
-                                        ),
-                                        onChanged: (val) => _updateActivityField(idx, actIdx, location: val),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 6),
-                                    Expanded(
-                                      child: TextFormField(
-                                        initialValue: act.description,
-                                        style: const TextStyle(fontSize: 11, color: AppColors.textMain),
-                                        decoration: const InputDecoration(
-                                          hintText: 'Brief description / instructions',
-                                          isDense: true,
-                                          contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                                          border: OutlineInputBorder(),
-                                          fillColor: Colors.white,
-                                          filled: true,
-                                        ),
-                                        onChanged: (val) => _updateActivityField(idx, actIdx, desc: val),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          );
-                        },
-                      ),
                   ],
                 ),
               ),
@@ -1961,7 +1633,7 @@ class _CreateEditItineraryScreenState extends State<CreateEditItineraryScreen> {
                     child: _buildTextField(
                       controller: _inclusionInputController,
                       label: 'Add Included Item',
-                      hint: 'e.g. Certified local guide, permits...',
+                      hint: 'e.g. Certified local host, permits...',
                       icon: Icons.check_circle_outline,
                     ),
                   ),
@@ -2041,7 +1713,7 @@ class _CreateEditItineraryScreenState extends State<CreateEditItineraryScreen> {
                     child: _buildTextField(
                       controller: _packingInputController,
                       label: 'Add Packing Item',
-                      hint: 'e.g. Trekking shoes, powerbank...',
+                      hint: 'e.g. Walking shoes, powerbank...',
                       icon: Icons.backpack_outlined,
                     ),
                   ),
@@ -2072,237 +1744,276 @@ class _CreateEditItineraryScreenState extends State<CreateEditItineraryScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // NOTICE CARD
+        // DEPARTURE SCHEDULE & AVAILABILITY (Flexible vs Fixed Departure Batches)
         _buildCardContainer(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              _buildSectionHeader('Departure Schedule & Availability', Icons.event_available),
+              const SizedBox(height: 6),
+              const Text(
+                'Choose how travellers book: Flexible on-demand dates or multiple Fixed Departure batches.',
+                style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+              ),
+              const SizedBox(height: 14),
+
+              // Mode Selector
               Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: cyanLightBg,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Icon(Icons.info_outline, color: navyBlue, size: 24),
-                  ),
-                  const SizedBox(width: 12),
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'ITINERARY BROCHURE & PDF NOTICE',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 0.8,
-                            color: navyBlue,
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () => setState(() => _departureType = 'flexible'),
+                      child: Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: _departureType == 'flexible' ? const Color(0xFFECFDF5) : softPageBg,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: _departureType == 'flexible' ? AppColors.brandGreen : Colors.black12,
+                            width: _departureType == 'flexible' ? 1.8 : 1,
                           ),
                         ),
-                        SizedBox(height: 4),
-                        Text(
-                          'Guides can upload their official Itinerary brochure PDF. Travellers can download and view this document directly.',
-                          style: TextStyle(fontSize: 12, color: AppColors.textMuted, height: 1.4),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Icon(Icons.calendar_today, size: 15, color: _departureType == 'flexible' ? AppColors.brandGreen : navyBlue),
+                                const SizedBox(width: 6),
+                                const Expanded(
+                                  child: Text('Flexible Dates', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: navyBlue)),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            const Text('Travellers pick any open date; block busy dates.', style: TextStyle(fontSize: 10.5, color: AppColors.textMuted)),
+                          ],
                         ),
-                      ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () => setState(() => _departureType = 'fixed'),
+                      child: Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: _departureType == 'fixed' ? cyanLightBg : softPageBg,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: _departureType == 'fixed' ? navyBlue : Colors.black12,
+                            width: _departureType == 'fixed' ? 1.8 : 1,
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Icon(Icons.layers, size: 15, color: navyBlue),
+                                const SizedBox(width: 6),
+                                const Expanded(
+                                  child: Text('Fixed Departures', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: navyBlue)),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            const Text('Schedule multiple fixed batch dates to join.', style: TextStyle(fontSize: 10.5, color: AppColors.textMuted)),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
 
-              _buildRequirementItem('1. Day-by-Day Schedule & Stays', 'Arrival, daily activities, trek hours, and overnight stay points.'),
-              _buildRequirementItem('2. Inclusions & Exclusions', 'Vehicles, stays, meals, captains vs personal expenses & festival passes.'),
-              _buildRequirementItem('3. Cost & Booking Payment Details', 'Double / Triple sharing rates, seat advance amount, and bank/GPay details.'),
-              _buildRequirementItem('4. Things to Carry (Packing List)', 'Trekking shoes, warm fleece, thermals, luggage limit, and power banks.'),
-              _buildRequirementItem('5. Terms & Cancellation Policy', 'Strict non-refundable cancellation policy, vehicle rules, and conduct.'),
-              _buildRequirementItem('6. Mountain Manners, Trivia & FAQs', 'Permit requirements (ILP), network coverage, cash advice, and host bios.'),
-              
-              const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: _showSamplePdfDialog,
-                  icon: const Icon(Icons.visibility, size: 16, color: navyBlue),
-                  label: const Text('View Sample PDF Format Reference', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: navyBlue)),
-                  style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: navyBlue),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-
-        const SizedBox(height: 16),
-
-        // DIRECT PDF UPLOAD BOX
-        _buildCardContainer(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildSectionHeader('Official Itinerary Brochure (PDF)', Icons.picture_as_pdf),
-              const SizedBox(height: 6),
-              const Text('Travellers will read and download this verified document directly from your listing.', style: TextStyle(fontSize: 12, color: AppColors.textMuted)),
-              const SizedBox(height: 14),
-
-              if (_pdfUrl.isNotEmpty) ...[
+              if (_departureType == 'fixed') ...[
+                // Add Fixed Departure Batch Form
                 Container(
-                  padding: const EdgeInsets.all(14),
+                  padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFECFDF5),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFF10B981)),
+                    color: softPageBg,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: Colors.black12),
                   ),
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF10B981),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: const Icon(Icons.picture_as_pdf, color: Colors.white, size: 24),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  _pdfName.isNotEmpty ? _pdfName : 'Itinerary_Document.pdf',
-                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF065F46)),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                const SizedBox(height: 2),
-                                const Text('✓ PDF verified and attached to listing', style: TextStyle(fontSize: 11, color: Color(0xFF047857))),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
+                      Text('Add Fixed Departure Dates (${_fixedDepartureDates.length} Batches):', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: navyBlue)),
+                      const SizedBox(height: 10),
                       Row(
                         children: [
                           Expanded(
-                            child: ElevatedButton.icon(
+                            child: OutlinedButton.icon(
                               onPressed: () async {
-                                final uri = Uri.parse(_pdfUrl);
-                                if (await canLaunchUrl(uri)) {
-                                  await launchUrl(uri, mode: LaunchMode.externalApplication);
+                                final picked = await showDatePicker(
+                                  context: context,
+                                  initialDate: DateTime.now().add(const Duration(days: 2)),
+                                  firstDate: DateTime.now(),
+                                  lastDate: DateTime.now().add(const Duration(days: 730)),
+                                );
+                                if (picked != null) {
+                                  final formatted = '${picked.year}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}';
+                                  setState(() => _selectedNewDepDate = formatted);
                                 }
                               },
-                              icon: const Icon(Icons.open_in_new, size: 16),
-                              label: const Text('Open / Preview PDF', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF10B981),
-                                foregroundColor: Colors.white,
+                              icon: const Icon(Icons.calendar_month, size: 16, color: navyBlue),
+                              label: Text(
+                                _selectedNewDepDate.isNotEmpty ? _selectedNewDepDate : 'Pick Departure Date *',
+                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: navyBlue),
+                              ),
+                              style: OutlinedButton.styleFrom(
+                                backgroundColor: Colors.white,
+                                side: const BorderSide(color: navyBlue),
+                                padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                               ),
                             ),
                           ),
-                          const SizedBox(width: 8),
-                          OutlinedButton.icon(
-                            onPressed: () => setState(() {
-                              _pdfUrl = '';
-                              _pdfName = '';
-                            }),
-                            icon: const Icon(Icons.delete_outline, size: 16, color: AppColors.brandRed),
-                            label: const Text('Remove', style: TextStyle(fontSize: 12, color: AppColors.brandRed)),
-                            style: OutlinedButton.styleFrom(
-                              side: const BorderSide(color: AppColors.brandRed),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                            ),
-                          ),
                         ],
                       ),
-                    ],
-                  ),
-                ),
-              ] else ...[
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: softPageBg,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.black12, style: BorderStyle.solid),
-                  ),
-                  child: Column(
-                    children: [
-                      const Icon(Icons.cloud_upload_outlined, size: 40, color: navyBlue),
-                      const SizedBox(height: 8),
-                      const Text(
-                        'Upload Itinerary PDF from Device',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: navyBlue),
-                      ),
-                      const SizedBox(height: 4),
-                      const Text(
-                        'PDF brochure will be directly downloadable by travellers',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 11, color: AppColors.textMuted),
-                      ),
-                      const SizedBox(height: 14),
-                      ElevatedButton.icon(
-                        onPressed: _isUploadingPdf ? null : _pickAndUploadPdf,
-                        icon: _isUploadingPdf
-                            ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                            : const Icon(Icons.upload_file, size: 18),
-                        label: Text(_isUploadingPdf ? 'Uploading PDF...' : 'Select PDF File', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: navyBlue,
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      const Text('OR ENTER DIRECT PDF URL', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.grey)),
                       const SizedBox(height: 8),
                       Row(
                         children: [
                           Expanded(
+                            flex: 2,
                             child: _buildTextField(
-                              key: const ValueKey('input_pdf_url_field'),
-                              controller: _pdfUrlInputController,
-                              label: 'PDF Download Link',
-                              hint: 'https://.../itinerary.pdf',
-                              icon: Icons.link,
+                              controller: _batchLabelController,
+                              label: 'Batch Label (Optional)',
+                              hint: 'e.g. Weekend Batch',
+                              icon: Icons.label_outline,
                             ),
                           ),
                           const SizedBox(width: 8),
-                          ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: navyBlue,
-                              foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          Expanded(
+                            child: _buildTextField(
+                              controller: _batchSeatsController,
+                              label: 'Seats',
+                              hint: '$_maxGroupSize',
+                              icon: Icons.group,
+                              keyboardType: TextInputType.number,
                             ),
-                            onPressed: () {
-                              final url = _pdfUrlInputController.text.trim();
-                              if (url.isNotEmpty) {
-                                setState(() {
-                                  _pdfUrl = url;
-                                  _pdfName = 'Attached_Itinerary.pdf';
-                                  _pdfUrlInputController.clear();
-                                });
-                              }
-                            },
-                            child: const Text('Attach', style: TextStyle(fontWeight: FontWeight.bold)),
                           ),
                         ],
+                      ),
+                      const SizedBox(height: 10),
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton.icon(
+                          onPressed: _selectedNewDepDate.isEmpty
+                              ? null
+                              : () {
+                                  if (_fixedDepartureDates.any((b) => b.date == _selectedNewDepDate)) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(content: Text('This departure date is already added.')),
+                                    );
+                                    return;
+                                  }
+                                  final seats = int.tryParse(_batchSeatsController.text.trim()) ?? _maxGroupSize;
+                                  setState(() {
+                                    _fixedDepartureDates.add(
+                                      FixedDepartureBatch(
+                                        id: 'dep_${DateTime.now().millisecondsSinceEpoch}',
+                                        date: _selectedNewDepDate,
+                                        batchLabel: _batchLabelController.text.trim(),
+                                        seatsAvailable: seats > 0 ? seats : _maxGroupSize,
+                                      ),
+                                    );
+                                    _fixedDepartureDates.sort((a, b) => a.date.compareTo(b.date));
+                                    _selectedNewDepDate = '';
+                                    _batchLabelController.clear();
+                                    _batchSeatsController.clear();
+                                  });
+                                },
+                          icon: const Icon(Icons.add, size: 16),
+                          label: const Text('Add Departure Date', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: navyBlue,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(vertical: 11),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                          ),
+                        ),
                       ),
                     ],
                   ),
                 ),
+                const SizedBox(height: 10),
+                if (_fixedDepartureDates.isEmpty)
+                  const Text(
+                    'No fixed departure dates added yet. Pick a date and tap "Add Departure Date" above.',
+                    style: TextStyle(fontSize: 11.5, color: AppColors.textMuted, fontStyle: FontStyle.italic),
+                  )
+                else
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: _fixedDepartureDates.map((batch) {
+                      final label = batch.batchLabel.isNotEmpty
+                          ? '${batch.date} · ${batch.batchLabel} (${batch.seatsAvailable} pax)'
+                          : '${batch.date} (${batch.seatsAvailable} pax)';
+                      return Chip(
+                        label: Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF065F46))),
+                        backgroundColor: const Color(0xFFECFDF5),
+                        side: const BorderSide(color: Color(0xFF10B981)),
+                        deleteIcon: const Icon(Icons.close, size: 14, color: AppColors.brandRed),
+                        onDeleted: () => setState(() => _fixedDepartureDates.removeWhere((b) => b.id == batch.id && b.date == batch.date)),
+                      );
+                    }).toList(),
+                  ),
+              ] else ...[
+                // Flexible Mode: Block Busy Dates
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text('Blocked Dates (${_blockedDates.length}):', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: navyBlue)),
+                    OutlinedButton.icon(
+                      onPressed: () async {
+                        final picked = await showDatePicker(
+                          context: context,
+                          initialDate: DateTime.now().add(const Duration(days: 1)),
+                          firstDate: DateTime.now(),
+                          lastDate: DateTime.now().add(const Duration(days: 730)),
+                        );
+                        if (picked != null) {
+                          final formatted = '${picked.year}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}';
+                          if (!_blockedDates.contains(formatted)) {
+                            setState(() {
+                              _blockedDates.add(formatted);
+                              _blockedDates.sort();
+                            });
+                          }
+                        }
+                      },
+                      icon: const Icon(Icons.block, size: 15, color: Colors.orange),
+                      label: const Text('Block Date', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Colors.orange)),
+                      style: OutlinedButton.styleFrom(
+                        side: const BorderSide(color: Colors.orange),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                if (_blockedDates.isEmpty)
+                  const Text(
+                    'No dates blocked. Experience is open for booking on all upcoming dates.',
+                    style: TextStyle(fontSize: 11.5, color: AppColors.textMuted, fontStyle: FontStyle.italic),
+                  )
+                else
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: _blockedDates.map((dt) => Chip(
+                      label: Text('🚫 $dt', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.red)),
+                      backgroundColor: Colors.red.shade50,
+                      side: BorderSide(color: Colors.red.shade200),
+                      deleteIcon: const Icon(Icons.close, size: 14, color: Colors.red),
+                      onDeleted: () => setState(() => _blockedDates.remove(dt)),
+                    )).toList(),
+                  ),
               ],
             ],
           ),
@@ -2400,7 +2111,7 @@ class _CreateEditItineraryScreenState extends State<CreateEditItineraryScreen> {
                     label: const Text('Strict (High Altitude)', style: TextStyle(fontSize: 11)),
                     onPressed: () {
                       _cancellationPolicyController.text =
-                          'Expedition Terms & Strict Cancellation:\n1. Full refund available if cancelled up to 14 days before trek start date (10% admin fee applies).\n2. 50% refund for cancellations between 7 and 13 days prior to departure.\n3. Non-refundable within 7 days due to advance permits, high-altitude rations, and guides committed.\n4. Travellers must possess valid personal medical insurance covering emergency evacuation.';
+                          'Experience Terms & Strict Cancellation:\n1. Full refund available if cancelled up to 14 days before experience start date (10% admin fee applies).\n2. 50% refund for cancellations between 7 and 13 days prior to departure.\n3. Non-refundable within 7 days due to advance permits, logistics, and hosts committed.\n4. Travellers must possess valid personal medical insurance covering emergency evacuation.';
                     },
                   ),
                   ActionChip(
@@ -2471,17 +2182,19 @@ class _CreateEditItineraryScreenState extends State<CreateEditItineraryScreen> {
                     Row(
                       children: [
                         Icon(
-                          _pdfUrl.isNotEmpty ? Icons.check_circle : Icons.radio_button_unchecked,
+                          _departureType == 'fixed' ? Icons.layers : Icons.calendar_today,
                           size: 15,
-                          color: _pdfUrl.isNotEmpty ? AppColors.brandGreen : Colors.grey,
+                          color: AppColors.brandGreen,
                         ),
                         const SizedBox(width: 6),
                         Text(
-                          _pdfUrl.isNotEmpty ? 'PDF Brochure: ${_pdfName.isNotEmpty ? _pdfName : 'Attached'}' : 'PDF Brochure: None attached (Optional if Days added)',
-                          style: TextStyle(
+                          _departureType == 'fixed'
+                              ? 'Schedule: Fixed Departures (${_fixedDepartureDates.length} Batches)'
+                              : 'Schedule: Flexible Dates (${_blockedDates.length} Blocked)',
+                          style: const TextStyle(
                             fontSize: 12,
-                            fontWeight: _pdfUrl.isNotEmpty ? FontWeight.bold : FontWeight.normal,
-                            color: _pdfUrl.isNotEmpty ? AppColors.brandGreen : AppColors.textMuted,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.brandGreen,
                           ),
                         ),
                       ],

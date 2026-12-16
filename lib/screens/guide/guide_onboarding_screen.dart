@@ -505,9 +505,9 @@ class _GuideOnboardingScreenState extends State<GuideOnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    String titleText = 'CREATE GUIDE ACCOUNT';
+    String titleText = 'CREATE HOST ACCOUNT';
     if (_currentStep >= 1 && _currentStep <= 4) {
-      titleText = 'GUIDE ONBOARDING (STEP $_currentStep/4)';
+      titleText = 'HOST ONBOARDING (STEP $_currentStep/4)';
     } else if (_currentStep == 5) {
       titleText = 'VERIFICATION STATUS';
     }
@@ -734,7 +734,7 @@ class _GuideOnboardingScreenState extends State<GuideOnboardingScreen> {
                         ),
                       ),
                       const SizedBox(height: 2),
-                      const Text('Independent local guide', style: TextStyle(fontSize: 10, color: AppColors.textMuted)),
+                      const Text('Independent local host', style: TextStyle(fontSize: 10, color: AppColors.textMuted)),
                     ],
                   ),
                 ),
@@ -904,7 +904,7 @@ class _GuideOnboardingScreenState extends State<GuideOnboardingScreen> {
         _buildTextField('Years of Guiding Experience', _expYearsController, Icons.work_history, keyboardType: TextInputType.number, hint: 'e.g. 5'),
         const SizedBox(height: 16),
 
-        _buildTextField('Guide Bio & Summary', _bioController, Icons.description, maxLines: 4, hint: 'Describe your homeland background, safety certifications, and mountain passion...'),
+        _buildTextField('Host Bio & Summary', _bioController, Icons.description, maxLines: 4, hint: 'Describe your homeland background, safety certifications, and mountain passion...'),
         const SizedBox(height: 30),
 
         SizedBox(
@@ -1444,7 +1444,7 @@ class _GuideOnboardingScreenState extends State<GuideOnboardingScreen> {
                   ),
                 ] else ...[
                   const Text(
-                    'Thank you for submitting your guide credentials! Your application and Aadhaar verification are currently under review by our administration team.\n\nYour host dashboard and itinerary creator are safely locked until official admin approval. This page will automatically update once verified.',
+                    'Thank you for submitting your host credentials! Your application and ID verification are currently under review by our administration team.\n\nYour host dashboard and itinerary creator are safely locked until official admin approval. This page will automatically update once verified.',
                     style: TextStyle(fontSize: 13, color: AppColors.textMuted, height: 1.5),
                     textAlign: TextAlign.center,
                   ),

@@ -161,7 +161,7 @@ class _TravellerDashboardTabState extends State<TravellerDashboardTab> {
                             child: _buildActionCard(
                               icon: Icons.explore,
                               title: 'Explore Trips',
-                              subtitle: 'Find local guides',
+                              subtitle: 'Find local hosts',
                               color: const Color(0xFF0284C7),
                               onTap: () => widget.onNavigateTab?.call(1),
                             ),
@@ -308,7 +308,7 @@ class _TravellerDashboardTabState extends State<TravellerDashboardTab> {
               ),
               SizedBox(height: 3),
               Text(
-                'Your personal hub for authentic guided experiences',
+                'Your personal hub for authentic hosted experiences',
                 style: TextStyle(
                   color: Colors.white70,
                   fontSize: 12,
@@ -420,7 +420,7 @@ class _TravellerDashboardTabState extends State<TravellerDashboardTab> {
                 children: [
                   const Icon(Icons.person, size: 14, color: AppColors.textMuted),
                   const SizedBox(width: 4),
-                  Text('Guide: ${b.guideName}', style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
+                  Text('Host: ${b.guideName}', style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
                   const Spacer(),
                   const Icon(Icons.calendar_today, size: 14, color: AppColors.textMuted),
                   const SizedBox(width: 4),

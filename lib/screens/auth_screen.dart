@@ -252,7 +252,7 @@ class _AuthScreenState extends State<AuthScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  isGuide ? 'Guide / Host Registration' : 'Traveller Registration',
+                  isGuide ? 'Host Registration' : 'Traveller Registration',
                   style: TextStyle(
                     fontSize: 24,
                     fontWeight: FontWeight.bold,
@@ -466,7 +466,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                   ),
                                 ),
                                 const SizedBox(height: 2),
-                                const Text('Independent guide', style: TextStyle(fontSize: 10, color: AppColors.textMuted)),
+                                const Text('Independent host', style: TextStyle(fontSize: 10, color: AppColors.textMuted)),
                               ],
                             ),
                           ),

@@ -123,7 +123,7 @@ class _VerifiedGuidesScreenState extends State<VerifiedGuidesScreen> {
                     child: Padding(
                       padding: const EdgeInsets.all(24.0),
                       child: Text(
-                        'Unable to load guides: ${snapshot.error}',
+                        'Unable to load hosts: ${snapshot.error}',
                         textAlign: TextAlign.center,
                         style: const TextStyle(color: AppColors.textMuted),
                       ),

@@ -199,7 +199,7 @@ class _ExperienceDetailScreenState extends State<ExperienceDetailScreen> {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                'Verified Local Guide · ${exp.guideExperienceYears} Yrs Exp',
+                                'Verified Local Host · ${exp.guideExperienceYears} Yrs Exp',
                                 style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
                               ),
                             ],
@@ -258,6 +258,71 @@ class _ExperienceDetailScreenState extends State<ExperienceDetailScreen> {
                     ),
                   ),
                   const SizedBox(height: 16),
+
+                  // Scheduled Fixed Departure Dates (when host set fixed batches)
+                  if (exp.departureType == 'fixed' && exp.fixedDepartureDates.isNotEmpty) ...[
+                    Card(
+                      elevation: 0,
+                      color: const Color(0xFFF0FDF4),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        side: const BorderSide(color: Color(0xFFBBF7D0)),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Row(
+                              children: [
+                                Icon(Icons.event_available, size: 16, color: AppColors.travellerForestDark),
+                                SizedBox(width: 6),
+                                Text(
+                                  'Scheduled Fixed Departure Batches',
+                                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppColors.travellerForestDark),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: exp.fixedDepartureDates.map((batch) {
+                                return Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(color: const Color(0xFF86EFAC)),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        batch.date,
+                                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppColors.travellerForestDark),
+                                      ),
+                                      if (batch.batchLabel.isNotEmpty)
+                                        Text(
+                                          batch.batchLabel,
+                                          style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+                                        ),
+                                      Text(
+                                        'Up to ${batch.seatsAvailable} seats',
+                                        style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: AppColors.brandGreen),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              }).toList(),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
 
                   // Overview Description
                   const Text('Overview', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.travellerForestDark)),
@@ -724,6 +789,13 @@ class _DayAccordionCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 10),
+                ],
+                if (day.dayDescription.trim().isNotEmpty) ...[
+                  Text(
+                    day.dayDescription.trim(),
+                    style: const TextStyle(fontSize: 13, height: 1.5, color: AppColors.textMain),
+                  ),
+                  if (day.activities.isNotEmpty) const SizedBox(height: 10),
                 ],
                 ...day.activities.map((act) => Padding(
                       padding: const EdgeInsets.symmetric(vertical: 4),

@@ -61,12 +61,12 @@ class GuideDashboardTab extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const Text(
-                        'Guide Dashboard',
+                        'Host Dashboard',
                         style: TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 0.8),
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        user.displayName ?? user.email ?? 'Local Guide',
+                        user.displayName ?? user.email ?? 'Local Host',
                         style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,

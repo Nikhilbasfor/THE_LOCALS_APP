@@ -332,7 +332,7 @@ class _TravellerBookingsTabState extends State<TravellerBookingsTab> {
                             const SizedBox(height: 8),
                             Text(b.experienceTitle, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                             const SizedBox(height: 4),
-                            Text('Guide: ${b.guideName} · ${b.numberOfTravelers} Travelers', style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
+                            Text('Host: ${b.guideName} · ${b.numberOfTravelers} Travelers', style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
                             const Divider(height: 20),
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,

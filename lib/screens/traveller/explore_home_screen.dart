@@ -1326,7 +1326,7 @@ class _ExploreHomeScreenState extends State<ExploreHomeScreen> {
           ),
           const SizedBox(height: 2),
           const Text(
-            'Authentic journeys guided by verified local hosts across India',
+            'Authentic journeys hosted by verified local hosts across the globe',
             style: TextStyle(fontSize: 11, color: AppColors.textMuted),
           ),
           const SizedBox(height: 12),

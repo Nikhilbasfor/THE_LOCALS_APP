@@ -94,9 +94,52 @@ class TimelineItem {
   }
 }
 
+class FixedDepartureBatch {
+  final String id;
+  final String date; // YYYY-MM-DD
+  final String batchLabel;
+  final int seatsAvailable;
+
+  FixedDepartureBatch({
+    this.id = '',
+    this.date = '',
+    this.batchLabel = '',
+    this.seatsAvailable = 10,
+  });
+
+  factory FixedDepartureBatch.fromDynamic(dynamic item, {int defaultSeats = 10}) {
+    if (item is String) {
+      return FixedDepartureBatch(
+        id: 'dep_$item',
+        date: item,
+        batchLabel: '',
+        seatsAvailable: defaultSeats,
+      );
+    }
+    final map = Map<String, dynamic>.from(item as Map);
+    final dt = (map['date'] ?? '').toString();
+    return FixedDepartureBatch(
+      id: (map['id'] ?? 'dep_$dt').toString(),
+      date: dt,
+      batchLabel: (map['batchLabel'] ?? '').toString(),
+      seatsAvailable: (map['seatsAvailable'] as num?)?.toInt() ?? defaultSeats,
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'id': id.isNotEmpty ? id : 'dep_$date',
+      'date': date,
+      'batchLabel': batchLabel,
+      'seatsAvailable': seatsAvailable,
+    };
+  }
+}
+
 class ItineraryDay {
   final int dayNumber;
   final String dayTitle;
+  final String dayDescription;
   final String accommodation;
   final String accommodationPlaceId;
   final String accommodationMapsUrl;
@@ -111,6 +154,7 @@ class ItineraryDay {
   ItineraryDay({
     this.dayNumber = 1,
     this.dayTitle = '',
+    this.dayDescription = '',
     this.accommodation = '',
     this.accommodationPlaceId = '',
     this.accommodationMapsUrl = '',
@@ -143,6 +187,7 @@ class ItineraryDay {
     return ItineraryDay(
       dayNumber: (map['dayNumber'] as num?)?.toInt() ?? 1,
       dayTitle: map['dayTitle'] ?? map['title'] ?? '',
+      dayDescription: map['dayDescription'] ?? map['description'] ?? '',
       accommodation: map['accommodation'] ?? '',
       accommodationPlaceId: map['accommodationPlaceId'] ?? '',
       accommodationMapsUrl: map['accommodationMapsUrl'] ?? '',
@@ -163,6 +208,7 @@ class ItineraryDay {
     return {
       'dayNumber': dayNumber,
       'dayTitle': dayTitle,
+      'dayDescription': dayDescription,
       'accommodation': accommodation,
       'accommodationPlaceId': accommodationPlaceId,
       'accommodationMapsUrl': accommodationMapsUrl,
@@ -219,6 +265,9 @@ class ExperienceModel {
   final double? tier2PaxPrice;
   final double? tier3To6PaxPrice;
   final double? tier6PlusPaxPrice;
+  final String departureType; // "flexible" or "fixed"
+  final List<FixedDepartureBatch> fixedDepartureDates;
+  final List<String> blockedDates;
 
   ExperienceModel({
     this.id = '',
@@ -261,6 +310,9 @@ class ExperienceModel {
     this.tier2PaxPrice,
     this.tier3To6PaxPrice,
     this.tier6PlusPaxPrice,
+    this.departureType = 'flexible',
+    this.fixedDepartureDates = const [],
+    this.blockedDates = const [],
     int? createdAt,
   }) : createdAt = createdAt ?? DateTime.now().millisecondsSinceEpoch;
 
@@ -281,7 +333,9 @@ class ExperienceModel {
       normalizedStatus = 'changes_requested';
     } else if (rawStatus == 'rejected' || rawStatus == 'revoked') {
       normalizedStatus = 'rejected';
-    } else if (rawStatus == 'draft' || rawStatus == 'pending_review' || rawStatus == 'pending' || rawStatus.isEmpty) {
+    } else if (rawStatus == 'draft') {
+      normalizedStatus = 'draft';
+    } else if (rawStatus == 'pending_review' || rawStatus == 'pending' || rawStatus.isEmpty) {
       normalizedStatus = 'pending';
     }
 
@@ -337,13 +391,27 @@ class ExperienceModel {
     if (dDays <= 0) dDays = 1;
 
     final pTiers = map['pricingTiers'] is Map ? Map<String, dynamic>.from(map['pricingTiers']) : null;
+    final maxGrp = (map['maxGroupSize'] as num?)?.toInt() ?? 10;
+    final parsedFixedDepartures = (map['fixedDepartureDates'] is List)
+        ? (map['fixedDepartureDates'] as List)
+            .map((e) => FixedDepartureBatch.fromDynamic(e, defaultSeats: maxGrp))
+            .where((b) => b.date.isNotEmpty)
+            .toList()
+        : <FixedDepartureBatch>[];
+    final parsedDepartureType = (map['departureType']?.toString().toLowerCase().trim() == 'fixed' ||
+            (map['departureType'] == null && parsedFixedDepartures.isNotEmpty))
+        ? 'fixed'
+        : 'flexible';
+    final parsedBlockedDates = (map['blockedDates'] is List)
+        ? (map['blockedDates'] as List).map((e) => e.toString()).where((s) => s.isNotEmpty).toList()
+        : <String>[];
 
     return ExperienceModel(
       id: docId.isNotEmpty ? docId : (map['id'] ?? ''),
       title: map['title'] ?? map['name'] ?? '',
       description: map['description'] ?? map['about'] ?? '',
       guideId: map['guideId'] ?? map['guide_id'] ?? map['userId'] ?? map['user_id'] ?? map['authorId'] ?? map['guideEmail'] ?? map['email'] ?? '',
-      guideName: map['guideName'] ?? map['authorName'] ?? map['guide_name'] ?? map['userName'] ?? map['name'] ?? 'Local Guide',
+      guideName: map['guideName'] ?? map['authorName'] ?? map['guide_name'] ?? map['userName'] ?? map['name'] ?? 'Local Host',
       guideImage: map['guideImage'] ?? map['profileImage'] ?? map['profilePicUrl'] ?? '',
       guidePhone: map['guidePhone'] ?? map['phone'] ?? '',
       guideRating: (map['guideRating'] as num?)?.toDouble() ?? (map['rating'] as num?)?.toDouble() ?? 0.0,
@@ -379,6 +447,9 @@ class ExperienceModel {
       days: parsedDays,
       status: normalizedStatus,
       rejectionReason: parsedRejectionReason,
+      departureType: parsedDepartureType,
+      fixedDepartureDates: parsedFixedDepartures,
+      blockedDates: parsedBlockedDates,
       createdAt: (map['createdAt'] as num?)?.toInt() ?? DateTime.now().millisecondsSinceEpoch,
     );
   }
@@ -426,6 +497,9 @@ class ExperienceModel {
       'inclusions': inclusions,
       'exclusions': exclusions,
       'days': days.map((e) => e.toMap()).toList(),
+      'departureType': departureType,
+      'fixedDepartureDates': departureType == 'fixed' ? fixedDepartureDates.map((e) => e.toMap()).toList() : [],
+      'blockedDates': blockedDates,
       'status': status,
       'itineraryStatus': status,
       'rejectionReason': rejectionReason,

@@ -166,7 +166,7 @@ class _GuideMainScreenState extends State<GuideMainScreen> {
                 const SizedBox(width: 10),
                 Text(
                   _currentIdx == 0
-                      ? 'THE LOCALS · Guide'
+                      ? 'THE LOCALS · Host'
                       : _currentIdx == 1
                           ? 'THE LOCALS · Experiences'
                           : _currentIdx == 2

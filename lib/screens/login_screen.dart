@@ -204,7 +204,7 @@ class _LoginScreenState extends State<LoginScreen> {
             border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
           ),
           child: Text(
-            '${widget.role.toUpperCase()} PORTAL',
+            isGuide ? 'HOST PORTAL' : 'TRAVELLER PORTAL',
             style: const TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w800,
@@ -274,7 +274,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           const SizedBox(height: 14),
 
                           Text(
-                            isGuide ? 'Guide Sign In' : 'Traveller Sign In',
+                            isGuide ? 'Host Sign In' : 'Traveller Sign In',
                             textAlign: TextAlign.center,
                             style: const TextStyle(
                               fontSize: 24,

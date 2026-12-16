@@ -24,15 +24,68 @@ class _BookingScreenState extends State<BookingScreen> {
   final TextEditingController _notesController = TextEditingController();
 
   DateTime _selectedDate = DateTime.now().add(const Duration(days: 2));
+  FixedDepartureBatch? _selectedBatch;
   int _travelersCount = 1;
   bool _isSubmitting = false;
 
   ExperienceModel get exp => widget.experience;
 
+  bool get _hasFixedDepartures =>
+      exp.departureType == 'fixed' && exp.fixedDepartureDates.isNotEmpty;
+
+  bool _isDateBlocked(DateTime date) {
+    final key = DateFormat('yyyy-MM-dd').format(date);
+    return exp.blockedDates.contains(key);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    if (_hasFixedDepartures) {
+      _selectedBatch = exp.fixedDepartureDates.first;
+      final parsed = DateTime.tryParse(_selectedBatch!.date);
+      if (parsed != null) _selectedDate = parsed;
+    } else {
+      // Find first unblocked date starting 2 days from now
+      var candidate = DateTime.now().add(const Duration(days: 2));
+      for (int i = 0; i < 90; i++) {
+        if (!_isDateBlocked(candidate)) break;
+        candidate = candidate.add(const Duration(days: 1));
+      }
+      _selectedDate = candidate;
+    }
+  }
+
+  int get _maxSelectableTravelers {
+    if (_hasFixedDepartures && _selectedBatch != null && _selectedBatch!.seatsAvailable > 0) {
+      return _selectedBatch!.seatsAvailable;
+    }
+    return exp.maxGroupSize > 0 ? exp.maxGroupSize : 20;
+  }
+
   double get pricePerPerson => exp.getPriceForGuests(_travelersCount);
   double get totalPrice => pricePerPerson * _travelersCount;
 
   Future<void> _handleConfirmBooking() async {
+    if (_hasFixedDepartures && _selectedBatch == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please select a fixed departure batch.'),
+          backgroundColor: AppColors.brandRed,
+        ),
+      );
+      return;
+    }
+    if (!_hasFixedDepartures && _isDateBlocked(_selectedDate)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('This date is blocked by the host. Please select another date.'),
+          backgroundColor: AppColors.brandRed,
+        ),
+      );
+      return;
+    }
+
     final user = _authRepo.currentUser;
     if (user == null) {
       showDialog(
@@ -90,11 +143,15 @@ class _BookingScreenState extends State<BookingScreen> {
         travellerPhone: userProfile?.phone ?? '',
         guideId: exp.guideId,
         guideName: exp.guideName,
-        bookingDate: DateFormat('yyyy-MM-dd').format(_selectedDate),
+        bookingDate: _hasFixedDepartures && _selectedBatch != null
+            ? _selectedBatch!.date
+            : DateFormat('yyyy-MM-dd').format(_selectedDate),
         numberOfTravelers: _travelersCount,
         totalPrice: totalPrice,
         status: 'pending',
-        specialRequests: _notesController.text.trim(),
+        specialRequests: _hasFixedDepartures && _selectedBatch != null && _selectedBatch!.batchLabel.isNotEmpty
+            ? '[Batch: ${_selectedBatch!.batchLabel}] ${_notesController.text.trim()}'.trim()
+            : _notesController.text.trim(),
       );
 
       final createdDocId = await _bookingRepo.createBooking(newBooking);
@@ -186,7 +243,7 @@ class _BookingScreenState extends State<BookingScreen> {
                           children: [
                             Text(exp.title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15), maxLines: 2, overflow: TextOverflow.ellipsis),
                             const SizedBox(height: 4),
-                            Text('Guide: ${exp.guideName}', style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
+                            Text('Host: ${exp.guideName}', style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
                           ],
                         ),
                       ),
@@ -196,37 +253,138 @@ class _BookingScreenState extends State<BookingScreen> {
               ),
               const SizedBox(height: 20),
 
-              // Date Selector
-              const Text('Select Journey Start Date', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.travellerForestDark)),
-              const SizedBox(height: 8),
-              InkWell(
-                onTap: () async {
-                  final picked = await showDatePicker(
-                    context: context,
-                    initialDate: _selectedDate,
-                    firstDate: DateTime.now(),
-                    lastDate: DateTime.now().add(const Duration(days: 365)),
+              // Date / Fixed Departure Batch Selector
+              if (_hasFixedDepartures) ...[
+                const Text(
+                  'Select Fixed Departure Batch',
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.travellerForestDark),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Choose one of the scheduled departure dates hosted for this experience.',
+                  style: TextStyle(fontSize: 11, color: AppColors.textMuted),
+                ),
+                const SizedBox(height: 10),
+                ...exp.fixedDepartureDates.map((batch) {
+                  final isSelected = _selectedBatch?.id == batch.id && _selectedBatch?.date == batch.date;
+                  final parsed = DateTime.tryParse(batch.date);
+                  final formattedDate = parsed != null
+                      ? DateFormat('EEE, dd MMM yyyy').format(parsed)
+                      : batch.date;
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: InkWell(
+                      onTap: () {
+                        setState(() {
+                          _selectedBatch = batch;
+                          if (parsed != null) _selectedDate = parsed;
+                          if (_travelersCount > _maxSelectableTravelers) {
+                            _travelersCount = _maxSelectableTravelers;
+                          }
+                        });
+                      },
+                      borderRadius: BorderRadius.circular(10),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                        decoration: BoxDecoration(
+                          color: isSelected ? AppColors.travellerLightMint : Colors.white,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: isSelected ? AppColors.travellerForestDark : AppColors.cardBorder,
+                            width: isSelected ? 1.8 : 1,
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              isSelected ? Icons.radio_button_checked : Icons.radio_button_off,
+                              color: isSelected ? AppColors.travellerForestDark : AppColors.textMuted,
+                              size: 20,
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    formattedDate,
+                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppColors.travellerForestDark),
+                                  ),
+                                  if (batch.batchLabel.isNotEmpty)
+                                    Text(
+                                      batch.batchLabel,
+                                      style: const TextStyle(fontSize: 12, color: AppColors.textMain),
+                                    ),
+                                ],
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(color: AppColors.cardBorder),
+                              ),
+                              child: Text(
+                                '${batch.seatsAvailable} seats',
+                                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.brandGreen),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   );
-                  if (picked != null) setState(() => _selectedDate = picked);
-                },
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: AppColors.cardBorder),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.calendar_month, color: AppColors.travellerForestDark),
-                      const SizedBox(width: 12),
-                      Text(DateFormat('EEEE, dd MMMM yyyy').format(_selectedDate), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-                      const Spacer(),
-                      const Icon(Icons.edit, size: 18, color: AppColors.textMuted),
-                    ],
+                }),
+              ] else ...[
+                const Text('Select Experience Start Date', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.travellerForestDark)),
+                const SizedBox(height: 8),
+                InkWell(
+                  onTap: () async {
+                    final picked = await showDatePicker(
+                      context: context,
+                      initialDate: _selectedDate,
+                      firstDate: DateTime.now(),
+                      lastDate: DateTime.now().add(const Duration(days: 365)),
+                      selectableDayPredicate: (day) => !_isDateBlocked(day),
+                    );
+                    if (picked != null) setState(() => _selectedDate = picked);
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: _isDateBlocked(_selectedDate) ? AppColors.brandRed : AppColors.cardBorder,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.calendar_month, color: AppColors.travellerForestDark),
+                        const SizedBox(width: 12),
+                        Text(DateFormat('EEEE, dd MMMM yyyy').format(_selectedDate), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                        const Spacer(),
+                        const Icon(Icons.edit, size: 18, color: AppColors.textMuted),
+                      ],
+                    ),
                   ),
                 ),
-              ),
+                if (exp.blockedDates.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6, left: 4),
+                    child: Text(
+                      _isDateBlocked(_selectedDate)
+                          ? 'This date is unavailable (blocked by host). Please pick another date.'
+                          : 'Note: Host unavailable dates are automatically disabled in the calendar.',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: _isDateBlocked(_selectedDate) ? FontWeight.bold : FontWeight.normal,
+                        color: _isDateBlocked(_selectedDate) ? AppColors.brandRed : AppColors.textMuted,
+                      ),
+                    ),
+                  ),
+              ],
               const SizedBox(height: 20),
 
               // Travelers Counter
@@ -250,16 +408,16 @@ class _BookingScreenState extends State<BookingScreen> {
                     Text('$_travelersCount', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                     IconButton(
                       icon: const Icon(Icons.add_circle_outline, color: AppColors.travellerForestDark),
-                      onPressed: _travelersCount < exp.maxGroupSize ? () => setState(() => _travelersCount++) : null,
+                      onPressed: _travelersCount < _maxSelectableTravelers ? () => setState(() => _travelersCount++) : null,
                     ),
                   ],
                 ),
               ),
-              if (exp.maxGroupSize > 0)
+              if (_maxSelectableTravelers > 0)
                 Padding(
                   padding: const EdgeInsets.only(top: 4, left: 4),
                   child: Text(
-                    'Maximum group size: ${exp.maxGroupSize} travelers',
+                    'Maximum group size: $_maxSelectableTravelers travelers',
                     style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
                   ),
                 ),
