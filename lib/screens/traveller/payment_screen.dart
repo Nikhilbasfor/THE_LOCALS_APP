@@ -1,5 +1,6 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:http/http.dart' as http;
 import 'package:razorpay_flutter/razorpay_flutter.dart';
 import '../../models/booking_model.dart';
 import '../../theme/app_colors.dart';
@@ -15,12 +16,13 @@ class PaymentScreen extends StatefulWidget {
 }
 
 class _PaymentScreenState extends State<PaymentScreen> {
-  String _selectedPaymentMethod = 'RAZORPAY';
-  bool _isProcessing = false;
-  late Razorpay _razorpay;
+  static const String _apiBaseUrl = 'https://www.thelocalsexp.com';
 
-  final _upiController = TextEditingController();
-  final _cardNumController = TextEditingController();
+  bool _isProcessing = false;
+  String? _statusMessage;
+  String? _errorMessage;
+  String? _currentOrderId;
+  late Razorpay _razorpay;
 
   BookingModel get booking => widget.booking;
 
@@ -36,74 +38,173 @@ class _PaymentScreenState extends State<PaymentScreen> {
   @override
   void dispose() {
     _razorpay.clear();
-    _upiController.dispose();
-    _cardNumController.dispose();
     super.dispose();
   }
 
-  void _openRazorpayCheckout() {
-    final options = {
-      'key': 'rzp_test_1DP5mmOlF5G5ag', // Default test API key for sandbox testing
-      'amount': (booking.totalPrice * 100).toInt(),
-      'name': 'THE LOCALS',
-      'description': 'Booking for ${booking.experienceTitle}',
-      'prefill': {
-        'contact': booking.travellerPhone.isNotEmpty ? booking.travellerPhone : '9876543210',
-        'email': booking.travellerEmail.isNotEmpty ? booking.travellerEmail : 'traveller@thelocals.com',
-      },
-      'external': {
-        'wallets': ['paytm']
-      },
-      'theme': {
-        'color': '#13352B'
-      }
-    };
+  Future<void> _openRazorpayCheckout() async {
+    setState(() {
+      _isProcessing = true;
+      _errorMessage = null;
+      _statusMessage = 'Creating secure payment order...';
+    });
 
     try {
+      final amountInPaise = (booking.totalPrice * 100).round();
+      if (amountInPaise < 100) {
+        throw Exception('Booking amount must be at least ₹1.');
+      }
+
+      // STEP 1: Create Razorpay Order on Firebase backend
+      final orderResp = await http
+          .post(
+            Uri.parse('$_apiBaseUrl/api/create-order'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'amount': amountInPaise,
+              'currency': 'INR',
+              'receipt': booking.id,
+            }),
+          )
+          .timeout(const Duration(seconds: 20));
+
+      Map<String, dynamic> orderData = {};
+      try {
+        orderData = jsonDecode(orderResp.body) as Map<String, dynamic>;
+      } catch (_) {
+        throw Exception('Payment server returned an unexpected response (${orderResp.statusCode}).');
+      }
+
+      if (orderResp.statusCode != 200 || orderData['order_id'] == null) {
+        throw Exception(orderData['error'] ?? 'Failed to create payment order (${orderResp.statusCode}).');
+      }
+
+      final orderId = orderData['order_id'] as String;
+      final keyId = orderData['key_id'] as String?;
+      if (keyId == null || keyId.isEmpty) {
+        throw Exception('Razorpay Key ID missing from server response.');
+      }
+
+      _currentOrderId = orderId;
+
+      // STEP 2: Open Razorpay Checkout Modal with server-created order_id
+      final options = {
+        'key': keyId,
+        'order_id': orderId,
+        'amount': orderData['amount'] ?? amountInPaise,
+        'currency': orderData['currency'] ?? 'INR',
+        'name': 'THE LOCALS',
+        'description': 'Experience Booking - ${booking.experienceTitle}',
+        'prefill': {
+          'name': booking.travellerName,
+          'contact': booking.travellerPhone.isNotEmpty ? booking.travellerPhone : '',
+          'email': booking.travellerEmail.isNotEmpty ? booking.travellerEmail : '',
+        },
+        'notes': {
+          'bookingId': booking.id,
+        },
+        'theme': {
+          'color': '#13352B',
+        },
+      };
+
+      if (!mounted) return;
+      setState(() {
+        _statusMessage = 'Opening Razorpay checkout...';
+      });
       _razorpay.open(options);
     } catch (e) {
-      debugPrint('Error launching Razorpay: $e');
+      debugPrint('Error initiating Razorpay checkout: $e');
+      if (!mounted) return;
+      final msg = e.toString().replaceFirst('Exception: ', '');
+      setState(() {
+        _isProcessing = false;
+        _statusMessage = null;
+        _errorMessage = msg;
+      });
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not open Razorpay checkout: $e'), backgroundColor: AppColors.brandRed),
+        SnackBar(content: Text(msg), backgroundColor: AppColors.brandRed),
       );
     }
   }
 
   Future<void> _handlePaymentSuccess(PaymentSuccessResponse response) async {
-    setState(() => _isProcessing = true);
+    if (!mounted) return;
+    setState(() {
+      _isProcessing = true;
+      _errorMessage = null;
+      _statusMessage = 'Verifying payment signature...';
+    });
+
     try {
-      final paymentId = response.paymentId ?? 'pay_${DateTime.now().millisecondsSinceEpoch}';
-      await FirebaseFirestore.instance
-          .collection('bookings')
-          .doc(booking.id)
-          .update({
-            'paymentStatus': 'paid',
-            'paymentId': paymentId,
-          });
+      final orderId = response.orderId ?? _currentOrderId ?? '';
+      final paymentId = response.paymentId ?? '';
+      final signature = response.signature ?? '';
+
+      // STEP 3: Verify HMAC-SHA256 signature on backend (also marks booking paid in Firestore)
+      final verifyResp = await http
+          .post(
+            Uri.parse('$_apiBaseUrl/api/verify-payment'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'razorpay_order_id': orderId,
+              'razorpay_payment_id': paymentId,
+              'razorpay_signature': signature,
+              'bookingId': booking.id,
+            }),
+          )
+          .timeout(const Duration(seconds: 20));
+
+      Map<String, dynamic> verifyData = {};
+      try {
+        verifyData = jsonDecode(verifyResp.body) as Map<String, dynamic>;
+      } catch (_) {
+        throw Exception('Verification server returned an unexpected response.');
+      }
+
+      if (verifyResp.statusCode != 200 || verifyData['success'] != true) {
+        throw Exception(verifyData['error'] ?? 'Payment signature verification failed.');
+      }
 
       if (!mounted) return;
-      setState(() => _isProcessing = false);
+      setState(() {
+        _isProcessing = false;
+        _statusMessage = null;
+      });
       _showSuccessDialog();
     } catch (e) {
       if (!mounted) return;
-      setState(() => _isProcessing = false);
+      final msg = e.toString().replaceFirst('Exception: ', '');
+      setState(() {
+        _isProcessing = false;
+        _statusMessage = null;
+        _errorMessage = msg;
+      });
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Payment recorded failed: $e'), backgroundColor: AppColors.brandRed),
+        SnackBar(content: Text('Payment verification failed: $msg'), backgroundColor: AppColors.brandRed),
       );
     }
   }
 
   void _handlePaymentError(PaymentFailureResponse response) {
-    setState(() => _isProcessing = false);
+    if (!mounted) return;
+    final msg = response.message?.isNotEmpty == true
+        ? response.message!
+        : 'Payment was cancelled or failed. Please try again.';
+    setState(() {
+      _isProcessing = false;
+      _statusMessage = null;
+      _errorMessage = msg;
+    });
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Payment cancelled or failed: ${response.message ?? "Error"}'),
+        content: Text(msg),
         backgroundColor: AppColors.brandRed,
       ),
     );
   }
 
   void _handleExternalWallet(ExternalWalletResponse response) {
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('External Wallet selected: ${response.walletName}')),
     );
@@ -134,7 +235,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              'Your payment for "${booking.experienceTitle}" is successful. The request has been sent to Host ${booking.guideName} for confirmation.',
+              'Your payment for "${booking.experienceTitle}" is verified and successful. The request has been sent to Host ${booking.guideName} for confirmation.',
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 13, color: AppColors.textMuted),
             ),
@@ -162,33 +263,6 @@ class _PaymentScreenState extends State<PaymentScreen> {
         ),
       ),
     );
-  }
-
-  Future<void> _processPayment() async {
-    setState(() => _isProcessing = true);
-
-    // Simulate payment processing network delay
-    await Future.delayed(const Duration(seconds: 2));
-
-    try {
-      await FirebaseFirestore.instance
-          .collection('bookings')
-          .doc(booking.id)
-          .update({
-            'paymentStatus': 'paid',
-            'paymentId': 'sim_${DateTime.now().millisecondsSinceEpoch}',
-          });
-
-      if (!mounted) return;
-      setState(() => _isProcessing = false);
-      _showSuccessDialog();
-    } catch (e) {
-      if (!mounted) return;
-      setState(() => _isProcessing = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Payment update failed: $e'), backgroundColor: AppColors.brandRed),
-      );
-    }
   }
 
   @override
@@ -233,57 +307,78 @@ class _PaymentScreenState extends State<PaymentScreen> {
             ),
             const SizedBox(height: 24),
 
-            const Text('SELECT PAYMENT METHOD', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.textMuted, letterSpacing: 1.0)),
-            RadioGroup<String>(
-              groupValue: _selectedPaymentMethod,
-              onChanged: (val) {
-                if (val != null) setState(() => _selectedPaymentMethod = val);
-              },
-              child: Column(
-                children: [
-                  _buildPaymentOption('RAZORPAY', 'Razorpay Gateway (UPI, Cards, NetBanking, Wallets)', Icons.verified_user),
-                  _buildPaymentOption('UPI', 'Manual UPI ID / VPA Entry', Icons.qr_code_2),
-                  _buildPaymentOption('CARD', 'Credit / Debit Cards Direct', Icons.credit_card),
-                ],
+            const Text('PAYMENT GATEWAY', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.textMuted, letterSpacing: 1.0)),
+            const SizedBox(height: 10),
+            Card(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+                side: const BorderSide(color: AppColors.travellerForestDark, width: 1.8),
+              ),
+              child: const Padding(
+                padding: EdgeInsets.all(16.0),
+                child: Row(
+                  children: [
+                    Icon(Icons.verified_user, color: AppColors.travellerForestDark, size: 28),
+                    SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Razorpay Secure Checkout',
+                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: AppColors.travellerForestDark),
+                          ),
+                          SizedBox(height: 4),
+                          Text(
+                            'Pay securely via UPI (GPay, PhonePe, Paytm), Credit/Debit Cards, NetBanking, or Wallets.',
+                            style: TextStyle(fontSize: 12, color: AppColors.textMuted, height: 1.35),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-            const SizedBox(height: 20),
 
-            if (_selectedPaymentMethod == 'UPI') ...[
-              const Text('UPI ID / VPA', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.travellerForestDark)),
-              const SizedBox(height: 6),
-              TextField(
-                controller: _upiController,
-                keyboardType: TextInputType.emailAddress,
-                decoration: InputDecoration(
-                  hintText: 'e.g. name@okhdfcbank or phone@paytm',
-                  hintStyle: const TextStyle(color: Colors.black38, fontSize: 13),
-                  prefixIcon: const Icon(Icons.payment, color: AppColors.travellerForestDark),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                  filled: true,
-                  fillColor: Colors.white,
+            if (_errorMessage != null) ...[
+              const SizedBox(height: 16),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.red.shade50,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: Colors.red.shade200),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.error_outline, color: AppColors.brandRed, size: 20),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        _errorMessage!,
+                        style: const TextStyle(fontSize: 12, color: AppColors.brandRed, fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
 
-            if (_selectedPaymentMethod == 'CARD') ...[
-              const Text('Card Number', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.travellerForestDark)),
-              const SizedBox(height: 6),
-              TextField(
-                controller: _cardNumController,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(
-                  hintText: 'e.g. 4532 0000 0000 8892',
-                  hintStyle: const TextStyle(color: Colors.black38, fontSize: 13),
-                  prefixIcon: const Icon(Icons.credit_card, color: AppColors.travellerForestDark),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                  filled: true,
-                  fillColor: Colors.white,
-                ),
+            if (_statusMessage != null) ...[
+              const SizedBox(height: 14),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.travellerForestDark)),
+                  const SizedBox(width: 10),
+                  Text(_statusMessage!, style: const TextStyle(fontSize: 12, color: AppColors.travellerForestDark, fontWeight: FontWeight.w600)),
+                ],
               ),
             ],
 
-            const SizedBox(height: 30),
+            const SizedBox(height: 28),
 
             SizedBox(
               width: double.infinity,
@@ -293,40 +388,14 @@ class _PaymentScreenState extends State<PaymentScreen> {
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 ),
-                onPressed: _isProcessing
-                    ? null
-                    : () {
-                        if (_selectedPaymentMethod == 'RAZORPAY') {
-                          _openRazorpayCheckout();
-                        } else {
-                          _processPayment();
-                        }
-                      },
+                onPressed: _isProcessing ? null : _openRazorpayCheckout,
                 child: _isProcessing
                     ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                    : Text('Pay ₹${booking.totalPrice.toInt()} & Confirm Booking', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+                    : Text('Pay ₹${booking.totalPrice.toInt()} Securely', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
               ),
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildPaymentOption(String key, String subtitle, IconData icon) {
-    final isSelected = _selectedPaymentMethod == key;
-    return Card(
-      margin: const EdgeInsets.only(bottom: 10),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
-        side: BorderSide(color: isSelected ? AppColors.travellerForestDark : Colors.transparent, width: 2),
-      ),
-      child: RadioListTile<String>(
-        value: key,
-        activeColor: AppColors.travellerForestDark,
-        title: Text(key, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-        subtitle: Text(subtitle, style: const TextStyle(fontSize: 11, color: AppColors.textMuted)),
-        secondary: Icon(icon, color: AppColors.travellerForestDark),
       ),
     );
   }
